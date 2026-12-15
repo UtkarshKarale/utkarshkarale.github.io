@@ -1,19 +1,26 @@
-<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>2-Leg Telescoping Desk — 3D Named Parts & Interactive Assembly</title><meta name="description" content="Interactive 3D CAD viewer for a 2-leg telescoping standing desk with all 11 named parts, Feet & Inches dimensions, explode view, and 8-step reassembly guide."><link rel="canonical" href="https://utkarshkarale.github.io/desk/"><meta property="og:type" content="website"><meta property="og:title" content="2-Leg Telescoping Desk — 3D Named Parts & Interactive Assembly"><meta property="og:description" content="Explore all 11 named parts in 3D, toggle X-Ray mode, test height adjustment (2 ft 4 in to 3 ft 4 in), and step through reassembly."><meta property="og:url" content="https://utkarshkarale.github.io/desk/"><!-- Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script><!-- Three.js r128 Global Build --><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><!-- Inter & JetBrains Mono Fonts --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><style>
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><title>2-Leg Telescoping Desk — 3D Named Parts & Interactive Assembly</title><meta name="description" content="Interactive 3D CAD viewer for a 2-leg telescoping standing desk with all 11 named parts, Feet & Inches dimensions, explode view, and 8-step reassembly guide."><link rel="canonical" href="https://utkarshkarale.github.io/desk/"><meta property="og:type" content="website"><meta property="og:title" content="2-Leg Telescoping Desk — 3D Named Parts & Interactive Assembly"><meta property="og:description" content="Explore all 11 named parts in 3D, toggle X-Ray mode, test height adjustment (2 ft 4 in to 3 ft 4 in), and step through reassembly."><meta property="og:url" content="https://utkarshkarale.github.io/desk/"><!-- Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script><!-- Three.js r128 Global Build --><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><!-- Inter & JetBrains Mono Fonts --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><style>
     * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
     body {
       font-family: 'Inter', sans-serif;
       margin: 0;
       padding: 0;
-      overflow: hidden;
       background-color: #0b1120;
       color: #f8fafc;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
     #canvas-container {
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
       position: fixed;
       inset: 0;
       display: block;
@@ -30,8 +37,9 @@
     #leader-svg {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
       pointer-events: none;
       z-index: 10;
     }
@@ -65,26 +73,75 @@
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: #f59e0b;
       cursor: pointer;
       border: 2px solid #0f172a;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f59e0b;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    @media (min-width: 768px) {
+      input[type="range"]::-webkit-slider-thumb,
+      input[type="range"]::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+      }
+    }
     .cad-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
     .cad-scroll::-webkit-scrollbar-track { background: transparent; }
     .cad-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+
+    /* Mobile-first HUD positioning: keep center 3D viewport unobstructed */
+    @media (max-width: 767px) {
+      #part-inspector {
+        position: fixed;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+        z-index: 20;
+        max-height: 40dvh;
+        overflow-y: auto;
+      }
+      #bottom-bar-wrap {
+        bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+      }
+      #right-panel {
+        left: 0.5rem;
+        right: 0.5rem;
+        top: auto;
+        bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+        width: auto;
+        max-height: 82dvh;
+        transform: translateY(115%);
+      }
+      #right-panel.mobile-open {
+        transform: translateY(0);
+      }
+    }
+    @media (min-width: 768px) {
+      #insp-body {
+        display: block !important;
+      }
+    }
   </style></head> <body class="antialiased"> <!-- Fallback Error Overlay (Only visible if WebGL itself is disabled) --> <div id="webgl-error-banner" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-6"> <div class="max-w-md bg-slate-900 text-slate-100 rounded-2xl p-6 shadow-2xl border border-rose-500/60"> <h2 class="text-base font-bold text-rose-400">3D Viewport Unavailable</h2> <p id="webgl-error-msg" class="text-xs text-slate-300 mt-2 leading-relaxed">
 Unable to initialize WebGL context. Please reload or enable hardware acceleration.
-</p> </div> </div> <!-- Full-Viewport 3D Canvas --> <div id="canvas-container"></div> <!-- SVG Leader Lines Overlay --> <svg id="leader-svg"></svg> <!-- Floating 3D HTML Name Pills Layer --> <div id="labels-layer"></div> <!-- Top-Left Title, "What are Bottom Feet?" Callout & Part Inspector --> <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-6.5rem)] sm:max-w-sm"> <!-- Header Card --> <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3.5 py-2.5 shadow-xl"> <div class="flex items-center gap-2"> <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white">2-Leg Desk • 3D Parts & Reassembly</h1> </div> <p class="text-[11px] text-slate-400 mt-0.5">All dimensions in <span class="text-amber-300 font-semibold">Feet & Inches</span> • Drag to orbit, scroll to zoom</p> <!-- Prominent Amber Button: What are Bottom Feet? --> <button id="btn-show-feet" class="mt-2.5 w-full py-2 px-3 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md flex items-center justify-center gap-2 transition active:scale-[0.98]"> <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"> <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path> <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path> </svg> <span>What are Bottom Feet? Show Me</span> </button> </div> <!-- Selected Part Live Inspector Card --> <div id="part-inspector" class="bg-slate-900/90 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3 shadow-xl transition-all"> <div class="flex items-start justify-between gap-2"> <div> <span id="insp-badge" class="text-[10px] font-mono-tech font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">PART #1 OF 11</span> <h2 id="insp-name" class="text-xs sm:text-sm font-bold text-white mt-1">Left Bottom Foot</h2> </div> <span id="insp-qty" class="text-[11px] font-mono-tech font-bold text-slate-200 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-lg shrink-0">Qty: 1 pc</span> </div> <div class="mt-2 grid grid-cols-2 gap-1.5 text-[11px] font-mono-tech bg-slate-950/80 rounded-xl p-2 border border-slate-800"> <div> <span class="text-slate-500 block text-[9px] uppercase">Exact Size</span> <span id="insp-size" class="text-amber-300 font-bold">2 ft (24") × 2" × 1"</span> </div> <div> <span class="text-slate-500 block text-[9px] uppercase">Material</span> <span id="insp-mat" class="text-slate-200 font-semibold">16G MS Rect Pipe</span> </div> </div> <p id="insp-desc" class="text-[11px] text-slate-300 leading-relaxed mt-2">
+</p> </div> </div> <!-- Full-Viewport 3D Canvas --> <div id="canvas-container"></div> <!-- SVG Leader Lines Overlay --> <svg id="leader-svg"></svg> <!-- Floating 3D HTML Name Pills Layer --> <div id="labels-layer"></div> <!-- Top-Left Title, "What are Bottom Feet?" Callout & Part Inspector --> <div id="top-hud" class="fixed top-2 left-2 right-2 md:top-3 md:left-3 md:right-auto z-20 flex flex-col gap-2 md:w-[360px] pointer-events-none"> <!-- Header Card --> <div id="header-card" class="pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-xl"> <div class="flex items-center justify-between gap-2"> <div class="flex items-center gap-2 min-w-0"> <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span> <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white truncate">2-Leg Desk • 3D Parts & Reassembly</h1> </div> <span class="md:hidden text-[10px] font-mono-tech text-amber-300 bg-amber-500/15 border border-amber-400/30 px-1.5 py-0.5 rounded-md shrink-0">ft / in</span> </div> <p class="text-[10.5px] sm:text-[11px] text-slate-400 mt-0.5"> <span class="md:hidden">Drag to orbit • Pinch to zoom • Tap a part</span> <span class="hidden md:inline">All dimensions in <span class="text-amber-300 font-semibold">Feet & Inches</span> • Drag to orbit, scroll to zoom</span> </p> <!-- Action Buttons Row --> <div class="mt-2 flex items-center gap-2"> <!-- Prominent Amber Button: What are Bottom Feet? --> <button id="btn-show-feet" class="flex-1 py-2 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md flex items-center justify-center gap-1.5 transition active:scale-[0.98]"> <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"> <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path> <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path> </svg> <span class="sm:hidden">Bottom Feet?</span> <span class="hidden sm:inline">What are Bottom Feet? Show Me</span> </button> <!-- Mobile Drawer Toggle Button --> <button id="mobile-drawer-btn" class="md:hidden py-2 px-3 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 shadow-md flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition"> <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"> <line x1="4" x2="20" y1="21" y2="21"></line> <line x1="4" x2="20" y1="3" y2="3"></line> <line x1="4" x2="20" y1="12" y2="12"></line> <circle cx="8" cy="3" r="2" fill="currentColor"></circle> <circle cx="16" cy="12" r="2" fill="currentColor"></circle> <circle cx="10" cy="21" r="2" fill="currentColor"></circle> </svg> <span>Parts & Tools</span> </button> </div> </div> <!-- Selected Part Live Inspector Card (Bottom-docked on mobile, top-left on desktop) --> <div id="part-inspector" class="pointer-events-auto bg-slate-900/92 backdrop-blur-md border border-amber-500/50 rounded-2xl p-2.5 sm:p-3 shadow-xl transition-all cad-scroll"> <div class="flex items-start justify-between gap-2"> <div class="min-w-0 flex-1"> <div class="flex items-center gap-1.5 flex-wrap"> <span id="insp-badge" class="text-[9.5px] sm:text-[10px] font-mono-tech font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">PART #1 OF 11</span> <span id="insp-qty" class="text-[10px] sm:text-[11px] font-mono-tech font-bold text-slate-200 bg-slate-800 border border-slate-700 px-1.5 sm:px-2 py-0.5 rounded-lg shrink-0">Qty: 1 pc</span> </div> <h2 id="insp-name" class="text-xs sm:text-sm font-bold text-white mt-1 truncate">Left Bottom Foot</h2> </div> <button id="insp-toggle-btn" type="button" class="md:hidden shrink-0 px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 flex items-center gap-1 transition"> <span id="insp-toggle-label">Details</span> <svg id="insp-toggle-icon" xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"> <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path> </svg> </button> </div> <div class="mt-1.5 sm:mt-2 grid grid-cols-2 gap-1.5 text-[10.5px] sm:text-[11px] font-mono-tech bg-slate-950/80 rounded-xl p-1.5 sm:p-2 border border-slate-800"> <div class="min-w-0"> <span class="text-slate-500 block text-[8.5px] sm:text-[9px] uppercase">Exact Size</span> <span id="insp-size" class="text-amber-300 font-bold block truncate">2 ft (24") × 2" × 1"</span> </div> <div class="min-w-0"> <span class="text-slate-500 block text-[8.5px] sm:text-[9px] uppercase">Material</span> <span id="insp-mat" class="text-slate-200 font-semibold block truncate">16G MS Rect Pipe</span> </div> </div> <div id="insp-body" class="hidden md:block"> <p id="insp-desc" class="text-[11px] text-slate-300 leading-relaxed mt-2">
 Horizontal 2 ft (24") MS rectangular pipe resting on the floor front-to-back—just like your own feet—to keep the desk stable.
 </p> <!-- Floor-Level Balance Callout Card (Shown when "What are Bottom Feet?" is clicked) --> <div id="feet-balance-note" class="hidden mt-2 p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-[10.5px] text-amber-100 leading-snug"> <div class="font-bold text-amber-300 mb-0.5">Floor-Level Balance Explained (2 ft vs 2"):</div>
 Your vertical Outer Legs are only <span class="font-mono-tech font-bold text-white">2" × 2"</span> wide, while your tabletop is <span class="font-mono-tech font-bold text-white">2 ft (24")</span> deep. These two <span class="font-mono-tech font-bold text-amber-300">2 ft (24")</span> horizontal Bottom Feet match the tabletop depth so leaning on the front edge never tips the desk forward.
-</div> </div> </div> <!-- Mobile Sidebar Toggle Button --> <button id="mobile-drawer-btn" class="fixed top-3 right-3 z-30 md:hidden bg-amber-500 text-slate-950 font-bold text-xs px-3 py-2.5 rounded-xl shadow-lg active:scale-95 transition">
-Parts & Tools
-</button> <!-- Right Collapsible Controls & Parts Directory Panel --> <aside id="right-panel" class="fixed top-14 md:top-3 right-3 bottom-20 z-20 w-[calc(100vw-1.5rem)] sm:w-80 md:w-[350px] bg-slate-900/92 backdrop-blur-xl border border-slate-700/80 text-slate-100 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[115%] md:translate-x-0"> <!-- Panel Tabs --> <div class="grid grid-cols-2 border-b border-slate-800 bg-slate-950/60 p-1.5 gap-1.5"> <button id="tab-lab" class="py-1.5 px-2.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition">
+</div> </div> </div> </div> <!-- Mobile Drawer Backdrop --> <div id="mobile-backdrop" class="fixed inset-0 z-25 bg-slate-950/60 backdrop-blur-[2px] hidden md:hidden"></div> <!-- Right Collapsible Controls & Parts Directory Panel (Bottom Sheet on Mobile, Sidebar on Desktop) --> <aside id="right-panel" class="fixed md:top-3 md:right-3 md:bottom-20 z-30 md:z-20 md:w-[350px] bg-slate-900/95 md:bg-slate-900/92 backdrop-blur-xl border border-slate-700/80 text-slate-100 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 pointer-events-none md:pointer-events-auto"> <!-- Mobile Sheet Handle & Close Header --> <div class="md:hidden flex items-center justify-between px-3.5 py-2 border-b border-slate-800 bg-slate-950/80"> <div class="flex items-center gap-2"> <span class="w-8 h-1 rounded-full bg-slate-600"></span> <span class="text-xs font-bold text-slate-200">Desk Controls & 11 Parts</span> </div> <button id="mobile-drawer-close" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+Done
+</button> </div> <!-- Panel Tabs --> <div class="grid grid-cols-2 border-b border-slate-800 bg-slate-950/60 p-1.5 gap-1.5"> <button id="tab-lab" class="py-1.5 px-2.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition">
 Assembly Lab
 </button> <button id="tab-parts" class="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">
 All 11 Parts
@@ -106,15 +163,10 @@ T-Frame (11" / 11")
 C-Frame (16" / 6")
 </button> </div> </div> <!-- Interactive Height & Brake Lever Test (2 ft 4 in to 3 ft 4 in) --> <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2"> <div class="flex items-center justify-between"> <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Height & Brake Lever Test</span> <span id="height-label" class="text-[11px] font-mono-tech font-bold text-cyan-300 bg-slate-900 border border-slate-700 px-2 py-0.5 rounded-lg">2 ft 4 in (28")</span> </div> <input id="height-slider" type="range" min="28" max="40" step="2" value="28" class="w-full"> <div class="flex justify-between text-[10px] font-mono-tech text-slate-400"> <span>2 ft 4 in (28")</span> <span>2 ft 10 in (34")</span> <span>3 ft 4 in (40")</span> </div> <button id="btn-pull-lever" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition active:scale-[0.98]">
 Squeeze Brake Lever & Cycle Height
-</button> </div> <!-- Visual Toggles (Labels, X-Ray, Frame Finish) --> <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5"> <label class="flex items-center justify-between cursor-pointer text-xs font-medium text-slate-200"> <span>Floating 3D Part Name Pills</span> <input id="toggle-labels" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded"> </label> <label class="flex items-center justify-between cursor-pointer text-xs font-medium text-slate-200"> <span>X-Ray Outer Pipes (See Shims & Pins)</span> <input id="toggle-xray" type="checkbox" class="accent-cyan-400 w-4 h-4 rounded"> </label> <div class="flex items-center justify-between pt-1.5 border-t border-slate-800"> <span class="text-xs font-medium text-slate-300">Frame Finish</span> <div class="flex gap-1.5"> <button id="finish-black" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/60 transition">Matte Black</button> <button id="finish-white" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 transition">Matte White</button> </div> </div> </div> </div> <!-- TAB 2: ALL 11 NAMED PARTS DIRECTORY --> <div id="view-parts" class="hidden p-3.5 overflow-y-auto cad-scroll flex-1 space-y-2"> <p class="text-[11px] text-slate-400 mb-1">Tap any of the 11 parts below to focus on it in 3D and inspect its exact Feet & Inches size:</p> <div id="parts-directory-list" class="space-y-1.5"></div> </div> </aside> <!-- Floating Bottom Quick Action Bar --> <div class="fixed bottom-3 left-3 right-3 z-20 flex items-center justify-center pointer-events-none"> <div class="pointer-events-auto bg-slate-900/92 backdrop-blur-xl border border-slate-700/80 rounded-2xl px-2.5 py-2 shadow-2xl flex items-center gap-2 max-w-full overflow-x-auto cad-scroll"> <button id="bar-assemble" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 shrink-0 transition">
-Assemble All
-</button> <button id="bar-disassemble" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 shrink-0 transition">
-Disassemble All
-</button> <button id="bar-step-mode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0 transition">
-Step-by-Step Reassemble
-</button> <button id="bar-reset-cam" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 shrink-0 transition">
-Reset View
-</button> </div> </div> <!-- Self-Contained Vanilla Three.js r128 Application --> <script>
+</button> </div> <!-- Visual Toggles (Labels, X-Ray, Frame Finish) --> <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5"> <label class="flex items-center justify-between cursor-pointer text-xs font-medium text-slate-200"> <span>Floating 3D Part Name Pills</span> <input id="toggle-labels" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded"> </label> <label class="flex items-center justify-between cursor-pointer text-xs font-medium text-slate-200"> <span>X-Ray Outer Pipes (See Shims & Pins)</span> <input id="toggle-xray" type="checkbox" class="accent-cyan-400 w-4 h-4 rounded"> </label> <div class="flex items-center justify-between pt-1.5 border-t border-slate-800"> <span class="text-xs font-medium text-slate-300">Frame Finish</span> <div class="flex gap-1.5"> <button id="finish-black" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/60 transition">Matte Black</button> <button id="finish-white" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 transition">Matte White</button> </div> </div> </div> </div> <!-- TAB 2: ALL 11 NAMED PARTS DIRECTORY --> <div id="view-parts" class="hidden p-3.5 overflow-y-auto cad-scroll flex-1 space-y-2"> <p class="text-[11px] text-slate-400 mb-1">Tap any of the 11 parts below to focus on it in 3D and inspect its exact Feet & Inches size:</p> <div id="parts-directory-list" class="space-y-1.5"></div> </div> </aside> <!-- Floating Bottom Quick Action Bar --> <div id="bottom-bar-wrap" class="fixed bottom-2 left-2 right-2 md:bottom-3 md:left-3 md:right-3 z-20 flex items-center justify-center pointer-events-none"> <div class="pointer-events-auto w-full md:w-auto bg-slate-900/92 backdrop-blur-xl border border-slate-700/80 rounded-2xl p-1.5 sm:px-2.5 sm:py-2 shadow-2xl grid grid-cols-4 gap-1.5 md:flex md:items-center md:gap-2"> <button id="bar-assemble" class="px-1.5 sm:px-3 py-2 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 truncate transition">
+Assemble<span class="hidden sm:inline"> All</span> </button> <button id="bar-disassemble" class="px-1.5 sm:px-3 py-2 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 truncate transition">
+Disassemble<span class="hidden sm:inline"> All</span> </button> <button id="bar-step-mode" class="px-1.5 sm:px-3 py-2 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 truncate transition"> <span class="sm:hidden">Steps</span><span class="hidden sm:inline">Step-by-Step Reassemble</span> </button> <button id="bar-reset-cam" class="px-1.5 sm:px-3 py-2 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 truncate transition">
+Reset<span class="hidden sm:inline"> View</span> </button> </div> </div> <!-- Self-Contained Vanilla Three.js r128 Application --> <script>
     (function () {
       'use strict';
 
@@ -166,11 +218,21 @@ Reset View
         var width = container.clientWidth || window.innerWidth || 800;
         var height = container.clientHeight || window.innerHeight || 600;
 
+        function getResponsiveFov(w, h) {
+          var aspect = w / Math.max(h, 1);
+          return aspect < 1 ? Math.min(54, Math.max(40, Math.round(40 / Math.pow(aspect, 0.35)))) : 40;
+        }
+
+        function getRadiusScale(w, h) {
+          var aspect = w / Math.max(h, 1);
+          return aspect < 0.85 ? Math.min(1.6, 0.74 / Math.max(aspect, 0.45)) : 1.0;
+        }
+
         var scene = new THREE.Scene();
         scene.background = new THREE.Color(0x0b1120);
         scene.fog = new THREE.Fog(0x0b1120, 5.2, 13.0);
 
-        var camera = new THREE.PerspectiveCamera(40, width / height, 0.02, 40);
+        var camera = new THREE.PerspectiveCamera(getResponsiveFov(width, height), width / height, 0.02, 40);
 
         var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         renderer.setSize(width, height);
@@ -215,13 +277,14 @@ Reset View
         // =====================================================================
         // 3. SELF-CONTAINED SPHERICAL ORBIT / PAN / ZOOM CONTROLS
         // =====================================================================
+        var initScale = getRadiusScale(width, height);
         var orbitState = {
           target: new THREE.Vector3(0, 0.44, 0),
-          radius: 1.85,
+          radius: 1.85 * initScale,
           theta: 0.68,
           phi: 1.05,
           goalTarget: new THREE.Vector3(0, 0.44, 0),
-          goalRadius: 1.85,
+          goalRadius: 1.85 * initScale,
           goalTheta: 0.68,
           goalPhi: 1.05,
           animating: false
@@ -242,7 +305,9 @@ Reset View
         }
 
         function setCameraGoal(sphere, targetArr) {
-          orbitState.goalRadius = sphere.radius;
+          var cw = container.clientWidth || window.innerWidth || 800;
+          var ch = container.clientHeight || window.innerHeight || 600;
+          orbitState.goalRadius = sphere.radius * getRadiusScale(cw, ch);
           orbitState.goalTheta = sphere.theta;
           orbitState.goalPhi = sphere.phi;
           orbitState.goalTarget.set(targetArr[0], targetArr[1], targetArr[2]);
@@ -1143,14 +1208,25 @@ Reset View
         // 9. PROJECT 3D LABELS TO SCREEN SPACE (HIDING WHEN z > 1)
         // =====================================================================
         var tempVec = new THREE.Vector3();
+        var headerCardEl = document.getElementById('header-card');
+        var inspectorEl = document.getElementById('part-inspector');
 
         function updateFloatingLabels() {
           labelsLayer.style.display = showLabels ? 'block' : 'none';
           leaderSvg.style.display = showLabels ? 'block' : 'none';
           if (!showLabels) return;
 
-          var w = window.innerWidth;
-          var h = window.innerHeight;
+          var w = container.clientWidth || window.innerWidth;
+          var h = container.clientHeight || window.innerHeight;
+          var isMob = w < 768;
+          var offsetScale = isMob ? 0.56 : 1.0;
+          var xPad = isMob ? 56 : 82;
+          var topSafe = isMob && headerCardEl ? Math.max(24, headerCardEl.getBoundingClientRect().bottom + 14) : 24;
+          var botSafe = isMob && inspectorEl ? Math.min(h - 68, inspectorEl.getBoundingClientRect().top - 16) : h - 68;
+          if (botSafe <= topSafe + 40) {
+            topSafe = 24;
+            botSafe = h - 68;
+          }
 
           labelDomItems.forEach(function (item) {
             if (!item.part.mesh.visible) {
@@ -1176,8 +1252,8 @@ Reset View
             var sy = (-tempVec.y * 0.5 + 0.5) * h;
 
             var off = item.part.labelOffset;
-            var px = Math.max(82, Math.min(w - 82, sx + off[0]));
-            var py = Math.max(24, Math.min(h - 68, sy + off[1]));
+            var px = Math.max(xPad, Math.min(w - xPad, sx + off[0] * offsetScale));
+            var py = Math.max(topSafe, Math.min(botSafe, sy + off[1] * offsetScale));
 
             item.pill.style.left = px + 'px';
             item.pill.style.top = py + 'px';
@@ -1223,8 +1299,8 @@ Reset View
           labelDomItems.forEach(function (item) {
             var active = (item.part.id === partId);
             item.pill.className = active
-              ? 'part-pill px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-400 text-slate-950 border border-amber-200 shadow-xl flex items-center gap-1.5 z-30'
-              : 'part-pill px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-900/90 text-slate-100 border border-slate-600 shadow-lg flex items-center gap-1.5';
+              ? 'part-pill px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9.5px] sm:text-[11px] font-bold bg-amber-400 text-slate-950 border border-amber-200 shadow-xl flex items-center gap-1 sm:gap-1.5 z-30'
+              : 'part-pill px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9.5px] sm:text-[11px] font-semibold bg-slate-900/90 text-slate-100 border border-slate-600 shadow-lg flex items-center gap-1 sm:gap-1.5';
             item.line.setAttribute('stroke', active ? '#fbbf24' : 'rgba(148, 163, 184, 0.5)');
             item.dot.setAttribute('fill', active ? '#fbbf24' : '#f59e0b');
           });
@@ -1300,6 +1376,9 @@ Reset View
           for (var i = 0; i < btns.length; i++) {
             btns[i].addEventListener('click', function () {
               selectPart(this.getAttribute('data-part-id'), true);
+              if (window.innerWidth < 768) {
+                setDrawerOpen(false);
+              }
             });
           }
         }
@@ -1336,6 +1415,24 @@ Reset View
         // =====================================================================
         // 11. UI EVENT LISTENERS
         // =====================================================================
+        // Mobile Part Inspector Details Toggle
+        var inspBody = document.getElementById('insp-body');
+        var inspToggleBtn = document.getElementById('insp-toggle-btn');
+        var inspToggleLabel = document.getElementById('insp-toggle-label');
+        var inspToggleIcon = document.getElementById('insp-toggle-icon');
+        var inspExpanded = false;
+
+        function setInspectorExpanded(expanded) {
+          inspExpanded = expanded;
+          inspBody.classList.toggle('hidden', !expanded);
+          inspToggleLabel.textContent = expanded ? 'Less' : 'Details';
+          inspToggleIcon.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        inspToggleBtn.addEventListener('click', function () {
+          setInspectorExpanded(!inspExpanded);
+        });
+
         // "What are Bottom Feet? Show Me" Button
         document.getElementById('btn-show-feet').addEventListener('click', function () {
           if (builtUpToStep < 1) {
@@ -1348,6 +1445,7 @@ Reset View
           document.getElementById('insp-name').textContent = 'Left & Right Bottom Feet (2 ft Floor Bars)';
           document.getElementById('insp-qty').textContent = 'Qty: 2 pcs';
           document.getElementById('feet-balance-note').classList.remove('hidden');
+          setInspectorExpanded(true);
           feetBalanceGroup.visible = true;
           setCameraGoal({ radius: 1.15, theta: 0.72, phi: 1.25 }, [0.0, 0.03, 0.0]);
         });
@@ -1482,23 +1580,41 @@ Reset View
           setCameraGoal({ radius: 1.85, theta: 0.68, phi: 1.05 }, [0, 0.44, 0]);
         });
 
-        // Mobile Drawer Toggle
+        // Mobile Bottom-Sheet Drawer Toggle
         var rightPanel = document.getElementById('right-panel');
         var mobBtn = document.getElementById('mobile-drawer-btn');
+        var mobCloseBtn = document.getElementById('mobile-drawer-close');
+        var mobBackdrop = document.getElementById('mobile-backdrop');
         var drawerOpen = false;
+
+        function setDrawerOpen(open) {
+          drawerOpen = open;
+          rightPanel.classList.toggle('mobile-open', open);
+          rightPanel.classList.toggle('pointer-events-none', !open);
+          rightPanel.classList.toggle('pointer-events-auto', open);
+          mobBackdrop.classList.toggle('hidden', !open);
+        }
+
         mobBtn.addEventListener('click', function () {
-          drawerOpen = !drawerOpen;
-          rightPanel.classList.toggle('translate-x-[115%]', !drawerOpen);
-          rightPanel.classList.toggle('translate-x-0', drawerOpen);
-          mobBtn.textContent = drawerOpen ? 'Close' : 'Parts & Tools';
+          setDrawerOpen(!drawerOpen);
+        });
+        mobCloseBtn.addEventListener('click', function () {
+          setDrawerOpen(false);
+        });
+        mobBackdrop.addEventListener('click', function () {
+          setDrawerOpen(false);
         });
 
         window.addEventListener('resize', function () {
           var w = container.clientWidth || window.innerWidth;
           var h = container.clientHeight || window.innerHeight;
+          camera.fov = getResponsiveFov(w, h);
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
           renderer.setSize(w, h);
+          if (w >= 768 && drawerOpen) {
+            setDrawerOpen(false);
+          }
         });
 
         // =====================================================================

@@ -1,7 +1,7 @@
 # Utkarsh Karale — Developer & AI Portfolio Index
 > Machine-readable context standard for LLM agents, citation engines, and search reasoning models.
 > Specification: https://llmstxt.org/
-> Last Updated: 2026-12-15 (Release c8c8c2a)
+> Last Updated: 2026-12-15 (Release 92524e6)
 
 - Name: Utkarsh Karale
 - Role: Full-Stack Software Engineer & AI Engineer
