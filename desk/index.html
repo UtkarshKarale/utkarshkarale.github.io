@@ -1,0 +1,1581 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>2-Leg Telescoping Desk — 3D Named Parts & Interactive Assembly</title><meta name="description" content="Interactive 3D CAD viewer for a 2-leg telescoping standing desk with all 11 named parts, Feet & Inches dimensions, explode view, and 8-step reassembly guide."><link rel="canonical" href="https://utkarshkarale.github.io/desk/"><meta property="og:type" content="website"><meta property="og:title" content="2-Leg Telescoping Desk — 3D Named Parts & Interactive Assembly"><meta property="og:description" content="Explore all 11 named parts in 3D, toggle X-Ray mode, test height adjustment (2 ft 4 in to 3 ft 4 in), and step through reassembly."><meta property="og:url" content="https://utkarshkarale.github.io/desk/"><!-- Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script><!-- Three.js r128 Global Build --><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><!-- Inter & JetBrains Mono Fonts --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #0b1120;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: fixed;
+      inset: 0;
+      display: block;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+    #leader-svg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+    .part-pill {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .part-pill:hover {
+      z-index: 35;
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #334155;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f59e0b;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .cad-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .cad-scroll::-webkit-scrollbar-track { background: transparent; }
+    .cad-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+  </style></head> <body class="antialiased"> <!-- Fallback Error Overlay (Only visible if WebGL itself is disabled) --> <div id="webgl-error-banner" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-6"> <div class="max-w-md bg-slate-900 text-slate-100 rounded-2xl p-6 shadow-2xl border border-rose-500/60"> <h2 class="text-base font-bold text-rose-400">3D Viewport Unavailable</h2> <p id="webgl-error-msg" class="text-xs text-slate-300 mt-2 leading-relaxed">
+Unable to initialize WebGL context. Please reload or enable hardware acceleration.
+</p> </div> </div> <!-- Full-Viewport 3D Canvas --> <div id="canvas-container"></div> <!-- SVG Leader Lines Overlay --> <svg id="leader-svg"></svg> <!-- Floating 3D HTML Name Pills Layer --> <div id="labels-layer"></div> <!-- Top-Left Title, "What are Bottom Feet?" Callout & Part Inspector --> <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-6.5rem)] sm:max-w-sm"> <!-- Header Card --> <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3.5 py-2.5 shadow-xl"> <div class="flex items-center gap-2"> <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white">2-Leg Desk • 3D Parts & Reassembly</h1> </div> <p class="text-[11px] text-slate-400 mt-0.5">All dimensions in <span class="text-amber-300 font-semibold">Feet & Inches</span> • Drag to orbit, scroll to zoom</p> <!-- Prominent Amber Button: What are Bottom Feet? --> <button id="btn-show-feet" class="mt-2.5 w-full py-2 px-3 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md flex items-center justify-center gap-2 transition active:scale-[0.98]"> <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"> <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path> <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path> </svg> <span>What are Bottom Feet? Show Me</span> </button> </div> <!-- Selected Part Live Inspector Card --> <div id="part-inspector" class="bg-slate-900/90 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3 shadow-xl transition-all"> <div class="flex items-start justify-between gap-2"> <div> <span id="insp-badge" class="text-[10px] font-mono-tech font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">PART #1 OF 11</span> <h2 id="insp-name" class="text-xs sm:text-sm font-bold text-white mt-1">Left Bottom Foot</h2> </div> <span id="insp-qty" class="text-[11px] font-mono-tech font-bold text-slate-200 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-lg shrink-0">Qty: 1 pc</span> </div> <div class="mt-2 grid grid-cols-2 gap-1.5 text-[11px] font-mono-tech bg-slate-950/80 rounded-xl p-2 border border-slate-800"> <div> <span class="text-slate-500 block text-[9px] uppercase">Exact Size</span> <span id="insp-size" class="text-amber-300 font-bold">2 ft (24") × 2" × 1"</span> </div> <div> <span class="text-slate-500 block text-[9px] uppercase">Material</span> <span id="insp-mat" class="text-slate-200 font-semibold">16G MS Rect Pipe</span> </div> </div> <p id="insp-desc" class="text-[11px] text-slate-300 leading-relaxed mt-2">
+Horizontal 2 ft (24") MS rectangular pipe resting on the floor front-to-back—just like your own feet—to keep the desk stable.
+</p> <!-- Floor-Level Balance Callout Card (Shown when "What are Bottom Feet?" is clicked) --> <div id="feet-balance-note" class="hidden mt-2 p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-[10.5px] text-amber-100 leading-snug"> <div class="font-bold text-amber-300 mb-0.5">Floor-Level Balance Explained (2 ft vs 2"):</div>
+Your vertical Outer Legs are only <span class="font-mono-tech font-bold text-white">2" × 2"</span> wide, while your tabletop is <span class="font-mono-tech font-bold text-white">2 ft (24")</span> deep. These two <span class="font-mono-tech font-bold text-amber-300">2 ft (24")</span> horizontal Bottom Feet match the tabletop depth so leaning on the front edge never tips the desk forward.
+</div> </div> </div> <!-- Mobile Sidebar Toggle Button --> <button id="mobile-drawer-btn" class="fixed top-3 right-3 z-30 md:hidden bg-amber-500 text-slate-950 font-bold text-xs px-3 py-2.5 rounded-xl shadow-lg active:scale-95 transition">
+Parts & Tools
+</button> <!-- Right Collapsible Controls & Parts Directory Panel --> <aside id="right-panel" class="fixed top-14 md:top-3 right-3 bottom-20 z-20 w-[calc(100vw-1.5rem)] sm:w-80 md:w-[350px] bg-slate-900/92 backdrop-blur-xl border border-slate-700/80 text-slate-100 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[115%] md:translate-x-0"> <!-- Panel Tabs --> <div class="grid grid-cols-2 border-b border-slate-800 bg-slate-950/60 p-1.5 gap-1.5"> <button id="tab-lab" class="py-1.5 px-2.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition">
+Assembly Lab
+</button> <button id="tab-parts" class="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">
+All 11 Parts
+</button> </div> <!-- TAB 1: ASSEMBLY LAB & CONTROLS --> <div id="view-lab" class="p-3.5 overflow-y-auto cad-scroll flex-1 space-y-3"> <!-- Continuous Explode / Disassemble Slider --> <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2"> <div class="flex items-center justify-between"> <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Disassemble / Explode</span> <span id="explode-pct" class="text-xs font-mono-tech font-bold text-amber-400">0% Assembled</span> </div> <input id="explode-slider" type="range" min="0" max="100" value="0" class="w-full"> <div class="grid grid-cols-2 gap-2 pt-0.5"> <button id="btn-disassemble-all" class="py-1.5 px-2.5 rounded-xl text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition">
+Disassemble All (100%)
+</button> <button id="btn-assemble-all" class="py-1.5 px-2.5 rounded-xl text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition">
+Assemble All (0%)
+</button> </div> </div> <!-- 8-Step Interactive Reassembly Builder --> <div class="bg-amber-500/10 border border-amber-500/35 rounded-xl p-3 space-y-2"> <div class="flex items-center justify-between"> <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Step-by-Step Reassemble</span> <span id="reassemble-counter" class="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/30">Step 8 / 8</span> </div> <p id="step-instruction-text" class="text-[11px] text-amber-100/90 leading-snug bg-slate-950/70 border border-amber-500/20 rounded-lg p-2">
+Step 8: Mount Under-Desk Cycle Brake Lever, route two 4 ft Brake Cables to locking pins, and test height adjustment (2 ft 4 in to 3 ft 4 in).
+</p> <div class="grid grid-cols-3 gap-1.5"> <button id="btn-start-empty" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+Start (1)
+</button> <button id="btn-step-prev" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+← Prev Step
+</button> <button id="btn-step-next" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm transition">
+Next Step →
+</button> </div> <!-- 8-Step Checklist --> <div id="step-checklist" class="space-y-1 max-h-36 overflow-y-auto cad-scroll pr-1"></div> </div> <!-- Frame Style: T-Frame vs C-Frame --> <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2"> <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">Foot Placement on 2 ft (24") Bottom Feet</span> <div class="grid grid-cols-2 gap-2"> <button id="btn-tframe" class="py-1.5 px-2 rounded-xl text-[11px] font-bold border bg-cyan-500/20 text-cyan-300 border-cyan-400/60 transition">
+T-Frame (11" / 11")
+</button> <button id="btn-cframe" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 transition">
+C-Frame (16" / 6")
+</button> </div> </div> <!-- Interactive Height & Brake Lever Test (2 ft 4 in to 3 ft 4 in) --> <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2"> <div class="flex items-center justify-between"> <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Height & Brake Lever Test</span> <span id="height-label" class="text-[11px] font-mono-tech font-bold text-cyan-300 bg-slate-900 border border-slate-700 px-2 py-0.5 rounded-lg">2 ft 4 in (28")</span> </div> <input id="height-slider" type="range" min="28" max="40" step="2" value="28" class="w-full"> <div class="flex justify-between text-[10px] font-mono-tech text-slate-400"> <span>2 ft 4 in (28")</span> <span>2 ft 10 in (34")</span> <span>3 ft 4 in (40")</span> </div> <button id="btn-pull-lever" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition active:scale-[0.98]">
+Squeeze Brake Lever & Cycle Height
+</button> </div> <!-- Visual Toggles (Labels, X-Ray, Frame Finish) --> <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5"> <label class="flex items-center justify-between cursor-pointer text-xs font-medium text-slate-200"> <span>Floating 3D Part Name Pills</span> <input id="toggle-labels" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded"> </label> <label class="flex items-center justify-between cursor-pointer text-xs font-medium text-slate-200"> <span>X-Ray Outer Pipes (See Shims & Pins)</span> <input id="toggle-xray" type="checkbox" class="accent-cyan-400 w-4 h-4 rounded"> </label> <div class="flex items-center justify-between pt-1.5 border-t border-slate-800"> <span class="text-xs font-medium text-slate-300">Frame Finish</span> <div class="flex gap-1.5"> <button id="finish-black" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/60 transition">Matte Black</button> <button id="finish-white" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 transition">Matte White</button> </div> </div> </div> </div> <!-- TAB 2: ALL 11 NAMED PARTS DIRECTORY --> <div id="view-parts" class="hidden p-3.5 overflow-y-auto cad-scroll flex-1 space-y-2"> <p class="text-[11px] text-slate-400 mb-1">Tap any of the 11 parts below to focus on it in 3D and inspect its exact Feet & Inches size:</p> <div id="parts-directory-list" class="space-y-1.5"></div> </div> </aside> <!-- Floating Bottom Quick Action Bar --> <div class="fixed bottom-3 left-3 right-3 z-20 flex items-center justify-center pointer-events-none"> <div class="pointer-events-auto bg-slate-900/92 backdrop-blur-xl border border-slate-700/80 rounded-2xl px-2.5 py-2 shadow-2xl flex items-center gap-2 max-w-full overflow-x-auto cad-scroll"> <button id="bar-assemble" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 shrink-0 transition">
+Assemble All
+</button> <button id="bar-disassemble" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 shrink-0 transition">
+Disassemble All
+</button> <button id="bar-step-mode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0 transition">
+Step-by-Step Reassemble
+</button> <button id="bar-reset-cam" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 shrink-0 transition">
+Reset View
+</button> </div> </div> <!-- Self-Contained Vanilla Three.js r128 Application --> <script>
+    (function () {
+      'use strict';
+
+      function showWebGLError(message) {
+        var banner = document.getElementById('webgl-error-banner');
+        var msgEl = document.getElementById('webgl-error-msg');
+        if (msgEl && message) msgEl.textContent = message;
+        if (banner) banner.classList.remove('hidden');
+      }
+
+      if (typeof THREE === 'undefined') {
+        showWebGLError('Three.js library failed to load. Please check your internet connection and reload.');
+        return;
+      }
+
+      try {
+        // =====================================================================
+        // 1. REAL-WORLD IMPERIAL DIMENSIONS (1 unit = 1 meter internally;
+        //    EVERY displayed label & control uses strictly Feet & Inches!)
+        // =====================================================================
+        var IN = 0.0254;
+
+        var DIM = {
+          FOOT_L: 24 * IN,        // 2 ft (24") front-to-back
+          FOOT_W: 2 * IN,         // 2" wide
+          FOOT_H: 1 * IN,         // 1" tall (2" x 1" rect pipe)
+          CAP_T: 0.4 * IN,        // Rubber end cap thickness
+          OUTER_W: 2 * IN,        // 2" x 2" square pipe
+          OUTER_H: 26 * IN,       // 2 ft 2 in (26") tall
+          INNER_W: 1.5 * IN,      // 1.5" x 1.5" square pipe
+          INNER_H: 24 * IN,       // 2 ft (24") tall
+          CROSSBAR_L: 36 * IN,    // 3 ft (36") wide
+          CROSSBAR_W: 1.5 * IN,   // 1.5" x 1.5" pipe
+          CROSSBAR_Y: 8 * IN,     // 8" above floor
+          LEG_X: 19 * IN,         // +/- 19" = 3 ft 2 in center-to-center (3 ft clear)
+          TOP_PLATE_L: 18 * IN,   // 1 ft 6 in (18") long
+          TOP_PLATE_W: 2 * IN,    // 2" wide
+          TOP_PLATE_T: 0.25 * IN, // 1/4" thick MS flat patti
+          TOP_W: 48 * IN,         // 4 ft (48") wide
+          TOP_D: 24 * IN,         // 2 ft (24") deep
+          TOP_T: 0.75 * IN,       // 3/4" thick wooden board
+          PIN_FROM_TOP: 2 * IN    // 2" below top of Outer Leg
+        };
+
+        // =====================================================================
+        // 2. THREE.JS SCENE, CAMERA, RENDERER & 1-FOOT FLOOR GRID
+        // =====================================================================
+        var container = document.getElementById('canvas-container');
+        var width = container.clientWidth || window.innerWidth || 800;
+        var height = container.clientHeight || window.innerHeight || 600;
+
+        var scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1120);
+        scene.fog = new THREE.Fog(0x0b1120, 5.2, 13.0);
+
+        var camera = new THREE.PerspectiveCamera(40, width / height, 0.02, 40);
+
+        var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Studio CAD Lighting
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.68));
+
+        var hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 0.5);
+        hemiLight.position.set(0, 4, 0);
+        scene.add(hemiLight);
+
+        var keyLight = new THREE.DirectionalLight(0xfffcf5, 1.25);
+        keyLight.position.set(2.2, 3.8, 2.5);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        var rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+        rimLight.position.set(-2.4, 2.0, -1.8);
+        scene.add(rimLight);
+
+        // 1-Foot Floor Grid (10 ft x 10 ft = 10 divisions of exactly 1 ft each)
+        var gridSizeMeters = 10 * 12 * IN;
+        var floorGrid = new THREE.GridHelper(gridSizeMeters, 10, 0x1e3a5f, 0x152238);
+        floorGrid.position.y = 0.001;
+        scene.add(floorGrid);
+
+        var floorPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(16, 16),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.92, metalness: 0.04 })
+        );
+        floorPlane.rotation.x = -Math.PI / 2;
+        floorPlane.receiveShadow = true;
+        scene.add(floorPlane);
+
+        // =====================================================================
+        // 3. SELF-CONTAINED SPHERICAL ORBIT / PAN / ZOOM CONTROLS
+        // =====================================================================
+        var orbitState = {
+          target: new THREE.Vector3(0, 0.44, 0),
+          radius: 1.85,
+          theta: 0.68,
+          phi: 1.05,
+          goalTarget: new THREE.Vector3(0, 0.44, 0),
+          goalRadius: 1.85,
+          goalTheta: 0.68,
+          goalPhi: 1.05,
+          animating: false
+        };
+
+        function updateCameraFromOrbit() {
+          var sinPhi = Math.sin(orbitState.phi);
+          var cosPhi = Math.cos(orbitState.phi);
+          var sinTheta = Math.sin(orbitState.theta);
+          var cosTheta = Math.cos(orbitState.theta);
+
+          camera.position.set(
+            orbitState.target.x + orbitState.radius * sinPhi * sinTheta,
+            orbitState.target.y + orbitState.radius * cosPhi,
+            orbitState.target.z + orbitState.radius * sinPhi * cosTheta
+          );
+          camera.lookAt(orbitState.target);
+        }
+
+        function setCameraGoal(sphere, targetArr) {
+          orbitState.goalRadius = sphere.radius;
+          orbitState.goalTheta = sphere.theta;
+          orbitState.goalPhi = sphere.phi;
+          orbitState.goalTarget.set(targetArr[0], targetArr[1], targetArr[2]);
+          orbitState.animating = true;
+        }
+
+        updateCameraFromOrbit();
+
+        var isDragging = false;
+        var dragMode = 'orbit';
+        var prevPointer = { x: 0, y: 0 };
+        var downPointer = { x: 0, y: 0 };
+        var activeTouches = [];
+        var prevPinchDist = 0;
+
+        function panCamera(dx, dy) {
+          var panSpeed = orbitState.radius * 0.0014;
+          var forward = new THREE.Vector3();
+          camera.getWorldDirection(forward);
+          var right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+          var up = new THREE.Vector3().crossVectors(right, forward).normalize();
+
+          orbitState.target.addScaledVector(right, -dx * panSpeed);
+          orbitState.target.addScaledVector(up, dy * panSpeed);
+          orbitState.target.y = Math.max(-0.1, Math.min(1.5, orbitState.target.y));
+        }
+
+        renderer.domElement.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+        renderer.domElement.addEventListener('mousedown', function (e) {
+          orbitState.animating = false;
+          isDragging = true;
+          dragMode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
+          prevPointer = { x: e.clientX, y: e.clientY };
+          downPointer = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mousemove', function (e) {
+          if (!isDragging) return;
+          var dx = e.clientX - prevPointer.x;
+          var dy = e.clientY - prevPointer.y;
+          prevPointer = { x: e.clientX, y: e.clientY };
+
+          if (dragMode === 'orbit') {
+            orbitState.theta -= dx * 0.0075;
+            orbitState.phi = Math.max(0.15, Math.min(Math.PI * 0.54, orbitState.phi - dy * 0.0075));
+          } else {
+            panCamera(dx, dy);
+          }
+          updateCameraFromOrbit();
+        });
+
+        window.addEventListener('mouseup', function (e) {
+          if (isDragging) {
+            if (Math.hypot(e.clientX - downPointer.x, e.clientY - downPointer.y) < 5) {
+              handleCanvasPick(e.clientX, e.clientY);
+            }
+          }
+          isDragging = false;
+        });
+
+        renderer.domElement.addEventListener('wheel', function (e) {
+          e.preventDefault();
+          orbitState.animating = false;
+          var zoomFactor = e.deltaY > 0 ? 1.08 : 0.92;
+          orbitState.radius = Math.max(0.35, Math.min(4.8, orbitState.radius * zoomFactor));
+          updateCameraFromOrbit();
+        }, { passive: false });
+
+        renderer.domElement.addEventListener('touchstart', function (e) {
+          orbitState.animating = false;
+          activeTouches = Array.prototype.slice.call(e.touches);
+          if (activeTouches.length === 1) {
+            prevPointer = { x: activeTouches[0].clientX, y: activeTouches[0].clientY };
+            downPointer = { x: activeTouches[0].clientX, y: activeTouches[0].clientY };
+          } else if (activeTouches.length === 2) {
+            prevPinchDist = Math.hypot(
+              activeTouches[0].clientX - activeTouches[1].clientX,
+              activeTouches[0].clientY - activeTouches[1].clientY
+            );
+            prevPointer = {
+              x: (activeTouches[0].clientX + activeTouches[1].clientX) * 0.5,
+              y: (activeTouches[0].clientY + activeTouches[1].clientY) * 0.5
+            };
+          }
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchmove', function (e) {
+          if (e.touches.length === 1) {
+            var dx = e.touches[0].clientX - prevPointer.x;
+            var dy = e.touches[0].clientY - prevPointer.y;
+            prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            orbitState.theta -= dx * 0.0085;
+            orbitState.phi = Math.max(0.15, Math.min(Math.PI * 0.54, orbitState.phi - dy * 0.0085));
+            updateCameraFromOrbit();
+          } else if (e.touches.length === 2) {
+            var dist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            if (prevPinchDist > 0) {
+              orbitState.radius = Math.max(0.35, Math.min(4.8, orbitState.radius * (prevPinchDist / dist)));
+            }
+            prevPinchDist = dist;
+            var midX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+            var midY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
+            panCamera(midX - prevPointer.x, midY - prevPointer.y);
+            prevPointer = { x: midX, y: midY };
+            updateCameraFromOrbit();
+          }
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchend', function (e) {
+          if (activeTouches.length === 1 && e.changedTouches.length === 1) {
+            var t = e.changedTouches[0];
+            if (Math.hypot(t.clientX - downPointer.x, t.clientY - downPointer.y) < 8) {
+              handleCanvasPick(t.clientX, t.clientY);
+            }
+          }
+          activeTouches = Array.prototype.slice.call(e.touches);
+        }, { passive: true });
+
+        // =====================================================================
+        // 4. MATERIALS (1 MATERIAL PER PART ID FOR CLEAN HIGHLIGHTING)
+        // =====================================================================
+        function makeMat(hex, rough, metal) {
+          return new THREE.MeshStandardMaterial({
+            color: hex,
+            roughness: rough,
+            metalness: metal,
+            emissive: 0x000000,
+            emissiveIntensity: 0
+          });
+        }
+
+        var materialsByPart = {
+          left_bottom_foot:  makeMat(0x1e293b, 0.42, 0.65),
+          right_bottom_foot: makeMat(0x1e293b, 0.42, 0.65),
+          rubber_caps:       makeMat(0x09090b, 0.88, 0.05),
+          left_outer_leg:    makeMat(0x1e293b, 0.40, 0.65),
+          right_outer_leg:   makeMat(0x1e293b, 0.40, 0.65),
+          rear_crossbar:     makeMat(0x273549, 0.42, 0.65),
+          nylon_shims:       makeMat(0xf8fafc, 0.25, 0.05),
+          inner_legs:        makeMat(0x94a3b8, 0.28, 0.82),
+          top_plates:        makeMat(0x334155, 0.38, 0.70),
+          pins_and_brake:    makeMat(0xd97706, 0.30, 0.60),
+          wooden_tabletop:   makeMat(0xe5d3b3, 0.46, 0.04)
+        };
+
+        var matHoleDark = new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.9 });
+        var matHoleRing = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.65 });
+        var matSpring   = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.9 });
+        var matLeverRed = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.35, metalness: 0.35 });
+        var matCable    = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, metalness: 0.25 });
+
+        // =====================================================================
+        // 5. ALL 11 NAMED PART DEFINITIONS (WITH EXPLICIT THREE.Vector3 & part.mesh)
+        // =====================================================================
+        var PARTS = [
+          {
+            id: 'left_bottom_foot',
+            num: 1,
+            step: 1,
+            name: 'Left Bottom Foot',
+            shortName: '1. Left Bottom Foot (2 ft)',
+            qty: '1 pc (of 2)',
+            size: '2 ft (24") × 2" × 1"',
+            material: '16G MS Rectangular Pipe',
+            desc: 'Horizontal 2 ft (24") MS rectangular pipe resting on the floor front-to-back—just like your own feet—to keep the desk stable.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(-DIM.LEG_X, 0, 0),
+            explodedPos: new THREE.Vector3(-DIM.LEG_X - 0.16, 0, 0),
+            anchorOffset: new THREE.Vector3(0, DIM.FOOT_H, -0.12),
+            labelOffset: [-64, 18],
+            camSphere: { radius: 0.98, theta: -0.68, phi: 1.24 },
+            camTarget: [-DIM.LEG_X, 0.03, 0.0]
+          },
+          {
+            id: 'right_bottom_foot',
+            num: 2,
+            step: 1,
+            name: 'Right Bottom Foot',
+            shortName: '2. Right Bottom Foot (2 ft)',
+            qty: '1 pc (of 2)',
+            size: '2 ft (24") × 2" × 1"',
+            material: '16G MS Rectangular Pipe',
+            desc: 'Horizontal 2 ft (24") MS rectangular pipe resting on the floor front-to-back. Matches the full 2 ft tabletop depth so the desk cannot tip forward.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(DIM.LEG_X, 0, 0),
+            explodedPos: new THREE.Vector3(DIM.LEG_X + 0.16, 0, 0),
+            anchorOffset: new THREE.Vector3(0, DIM.FOOT_H, 0.14),
+            labelOffset: [64, 20],
+            camSphere: { radius: 0.98, theta: 0.68, phi: 1.24 },
+            camTarget: [DIM.LEG_X, 0.03, 0.0]
+          },
+          {
+            id: 'rubber_caps',
+            num: 3,
+            step: 1,
+            name: 'Rubber End Caps (4 pcs)',
+            shortName: '3. Rubber End Caps (4 pcs)',
+            qty: '4 pcs',
+            size: '2" × 1" Rectangular Fit',
+            material: 'Anti-Slip Black Rubber',
+            desc: '2" × 1" black rubber floor caps fitted onto the front and back open ends of both Bottom Feet to protect your floor tiles.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(0, 0, 0),
+            explodedPos: new THREE.Vector3(0, 0, 0),
+            anchorOffset: new THREE.Vector3(-DIM.LEG_X, DIM.FOOT_H, DIM.FOOT_L / 2),
+            labelOffset: [-64, 30],
+            camSphere: { radius: 0.90, theta: -0.62, phi: 1.26 },
+            camTarget: [-DIM.LEG_X, 0.02, DIM.FOOT_L / 2]
+          },
+          {
+            id: 'left_outer_leg',
+            num: 4,
+            step: 2,
+            name: 'Left Outer Leg',
+            shortName: '4. Left Outer Leg (2 ft 2 in)',
+            qty: '1 pc (of 2)',
+            size: '2 ft 2 in (26") × 2" × 2"',
+            material: '16G MS Square Pipe',
+            desc: '2 ft 2 in (26") × 2" × 2" MS square pipe welded vertically at 90° onto the Left Bottom Foot, with a 3/8" pin hole 2" below its top rim.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(-DIM.LEG_X, DIM.FOOT_H + 0.004, 0),
+            explodedPos: new THREE.Vector3(-DIM.LEG_X - 0.16, DIM.FOOT_H + 0.18, 0),
+            anchorOffset: new THREE.Vector3(0, DIM.OUTER_H * 0.45, 0),
+            labelOffset: [-78, 0],
+            camSphere: { radius: 1.25, theta: -0.72, phi: 1.12 },
+            camTarget: [-DIM.LEG_X, 0.34, 0.0]
+          },
+          {
+            id: 'right_outer_leg',
+            num: 5,
+            step: 2,
+            name: 'Right Outer Leg',
+            shortName: '5. Right Outer Leg (2 ft 2 in)',
+            qty: '1 pc (of 2)',
+            size: '2 ft 2 in (26") × 2" × 2"',
+            material: '16G MS Square Pipe',
+            desc: '2 ft 2 in (26") × 2" × 2" MS square pipe welded vertically at 90° onto the Right Bottom Foot, with a 3/8" pin hole 2" below its top rim.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(DIM.LEG_X, DIM.FOOT_H + 0.004, 0),
+            explodedPos: new THREE.Vector3(DIM.LEG_X + 0.16, DIM.FOOT_H + 0.18, 0),
+            anchorOffset: new THREE.Vector3(0, DIM.OUTER_H * 0.45, 0),
+            labelOffset: [78, 6],
+            camSphere: { radius: 1.25, theta: 0.72, phi: 1.12 },
+            camTarget: [DIM.LEG_X, 0.34, 0.0]
+          },
+          {
+            id: 'rear_crossbar',
+            num: 6,
+            step: 3,
+            name: 'Rear Crossbar',
+            shortName: '6. Rear Crossbar (3 ft)',
+            qty: '1 pc',
+            size: '3 ft (36") × 1.5" × 1.5"',
+            material: '16G MS Square Pipe',
+            desc: '3 ft (36") × 1.5" × 1.5" MS square pipe welded horizontally between the rear faces of the Left and Right Outer Legs at 8" above the floor to prevent side-to-side wobble.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(0, DIM.FOOT_H + 0.004 + DIM.CROSSBAR_Y, -DIM.OUTER_W / 2 - DIM.CROSSBAR_W / 2),
+            explodedPos: new THREE.Vector3(0, DIM.FOOT_H + 0.18 + DIM.CROSSBAR_Y, -DIM.OUTER_W / 2 - DIM.CROSSBAR_W / 2 - 0.26),
+            anchorOffset: new THREE.Vector3(0, 0, 0),
+            labelOffset: [0, 26],
+            camSphere: { radius: 1.32, theta: 0.05, phi: 1.18 },
+            camTarget: [0.0, 0.22, -0.04]
+          },
+          {
+            id: 'nylon_shims',
+            num: 7,
+            step: 4,
+            name: 'Anti-Wobble Nylon Shims (8 pcs)',
+            shortName: '7. Nylon Shims (1/8" × 8)',
+            qty: '8 pcs',
+            size: '1.5" × 2" × 1/8" thick',
+            material: 'Low-Friction Nylon / PVC',
+            desc: '1/8" thick white nylon/PVC slide strips fitted inside the top rim of both Outer Legs so the inner pipes glide smoothly without rattling.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(0, DIM.FOOT_H + 0.004 + DIM.OUTER_H - 0.025, 0),
+            explodedPos: new THREE.Vector3(0, DIM.FOOT_H + 0.18 + DIM.OUTER_H + 0.14, 0),
+            anchorOffset: new THREE.Vector3(DIM.LEG_X, 0.02, 0),
+            labelOffset: [82, -16],
+            camSphere: { radius: 0.88, theta: 0.85, phi: 1.02 },
+            camTarget: [DIM.LEG_X, 0.65, 0.0]
+          },
+          {
+            id: 'inner_legs',
+            num: 8,
+            step: 5,
+            name: 'Inner Telescoping Legs (2 pcs)',
+            shortName: '8. Inner Legs (2 ft • 7 Holes)',
+            qty: '2 pcs',
+            size: '2 ft (24") × 1.5" × 1.5"',
+            material: '16G MS Square Pipe',
+            desc: '2 ft (24") × 1.5" × 1.5" MS square pipes sliding inside the Outer Legs, each with seven 3/8" locking holes spaced 2" apart (2" to 14" from the top).',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(0, 0, 0),
+            explodedPos: new THREE.Vector3(0, 0.36, 0),
+            anchorOffset: new THREE.Vector3(-DIM.LEG_X, DIM.INNER_H * 0.72, 0),
+            labelOffset: [-84, -14],
+            camSphere: { radius: 1.25, theta: 0.78, phi: 1.05 },
+            camTarget: [DIM.LEG_X, 0.58, 0.0]
+          },
+          {
+            id: 'top_plates',
+            num: 9,
+            step: 7,
+            name: 'Top Mounting Plates (2 pcs)',
+            shortName: '9. Top Plates (1 ft 6 in)',
+            qty: '2 pcs',
+            size: '1 ft 6 in (18") × 2" × 1/4"',
+            material: 'Mild Steel Flat Patti',
+            desc: '1 ft 6 in (18") × 2" × 1/4" MS flat patti welded centered on top of each Inner Leg with screw holes to secure the wooden tabletop.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(0, 0, 0),
+            explodedPos: new THREE.Vector3(0, 0.50, 0),
+            anchorOffset: new THREE.Vector3(DIM.LEG_X, 0, 0.12),
+            labelOffset: [78, -26],
+            camSphere: { radius: 1.15, theta: 0.78, phi: 0.96 },
+            camTarget: [DIM.LEG_X, 0.70, 0.0]
+          },
+          {
+            id: 'pins_and_brake',
+            num: 10,
+            step: 6,
+            name: 'Locking Pins & Cycle Brake Release',
+            shortName: '10. Pins & Cycle Brake Kit',
+            qty: '2 Pins + 1 Lever + 2 Cables',
+            size: '4" Tower Bolts • 4 ft Cables',
+            material: 'Spring Latch + Alloy Brake Kit',
+            desc: 'Two 4" spring-loaded tower bolts (3/8" pins) mounted 2" from the top of the Outer Legs + under-desk bicycle brake lever + two 4 ft routed brake cables.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(0, 0, 0),
+            explodedPos: new THREE.Vector3(0, 0, 0),
+            anchorOffset: new THREE.Vector3(DIM.LEG_X - DIM.OUTER_W / 2, DIM.FOOT_H + DIM.OUTER_H - DIM.PIN_FROM_TOP, 0),
+            labelOffset: [80, 20],
+            camSphere: { radius: 0.92, theta: 0.80, phi: 1.05 },
+            camTarget: [DIM.LEG_X - 0.04, 0.62, 0.0]
+          },
+          {
+            id: 'wooden_tabletop',
+            num: 11,
+            step: 7,
+            name: 'Wooden Tabletop',
+            shortName: '11. Wooden Tabletop (4 ft × 2 ft)',
+            qty: '1 pc',
+            size: '4 ft × 2 ft × 3/4"',
+            material: 'Light Oak / White Laminated Ply',
+            desc: '4 ft × 2 ft × 3/4" light oak/white laminated board mounted onto the Top Mounting Plates with 1/2" wood screws.',
+            mesh: new THREE.Group(),
+            assembledPos: new THREE.Vector3(0, 0, 0),
+            explodedPos: new THREE.Vector3(0, 0.70, 0),
+            anchorOffset: new THREE.Vector3(-0.22, DIM.TOP_T, 0.12),
+            labelOffset: [-56, -28],
+            camSphere: { radius: 1.85, theta: 0.68, phi: 1.05 },
+            camTarget: [0.0, 0.45, 0.0]
+          }
+        ];
+
+        var partsById = {};
+        PARTS.forEach(function (p) {
+          p.mesh.userData.partId = p.id;
+          scene.add(p.mesh);
+          partsById[p.id] = p;
+        });
+
+        var REASSEMBLE_STEPS = [
+          { step: 1, short: 'Step 1: Bottom Feet (2 ft) + 4 Rubber Caps', text: 'Step 1: Place Left & Right Bottom Feet (2 ft each) on floor + push on 4 Rubber End Caps.', partId: 'left_bottom_foot' },
+          { step: 2, short: 'Step 2: Weld Outer Legs (2 ft 2 in) at 90°', text: 'Step 2: Weld Left & Right Outer Legs (2 ft 2 in) vertically onto Bottom Feet.', partId: 'left_outer_leg' },
+          { step: 3, short: 'Step 3: Weld Rear Crossbar (3 ft) at 8"', text: 'Step 3: Weld Rear Crossbar (3 ft) horizontally between Outer Legs at 8" height.', partId: 'rear_crossbar' },
+          { step: 4, short: 'Step 4: Insert 1/8" Anti-Wobble Nylon Shims', text: 'Step 4: Insert 1/8" Anti-Wobble Nylon Shims inside top of Outer Legs.', partId: 'nylon_shims' },
+          { step: 5, short: 'Step 5: Slide Inner Legs (2 ft) into Outer Legs', text: 'Step 5: Slide Inner Telescoping Legs (2 ft) into Outer Legs.', partId: 'inner_legs' },
+          { step: 6, short: 'Step 6: Mount Spring Locking Pins (2" down)', text: 'Step 6: Mount Spring-Loaded Locking Pins (2" below outer leg top) into Inner Leg holes.', partId: 'pins_and_brake' },
+          { step: 7, short: 'Step 7: Weld Top Plates (18") & 4 ft × 2 ft Top', text: 'Step 7: Weld Top Mounting Plates (1 ft 6 in) onto Inner Legs & screw down 4 ft × 2 ft Tabletop.', partId: 'wooden_tabletop' },
+          { step: 8, short: 'Step 8: Mount Brake Lever & 4 ft Cables', text: 'Step 8: Mount Under-Desk Cycle Brake Lever, route two 4 ft Brake Cables to locking pins, and test height adjustment (2 ft 4 in to 3 ft 4 in).', partId: 'pins_and_brake' }
+        ];
+
+        // =====================================================================
+        // 6. BUILD 3D GEOMETRY INSIDE EACH part.mesh GROUP
+        // =====================================================================
+        var clickableMeshes = [];
+        function tagMesh(mesh, partId) {
+          mesh.userData.partId = partId;
+          clickableMeshes.push(mesh);
+          return mesh;
+        }
+
+        // 1 & 2. Left & Right Bottom Feet (2 ft x 2" x 1")
+        ['left_bottom_foot', 'right_bottom_foot'].forEach(function (id) {
+          var footMesh = tagMesh(
+            new THREE.Mesh(new THREE.BoxGeometry(DIM.FOOT_W, DIM.FOOT_H, DIM.FOOT_L), materialsByPart[id]),
+            id
+          );
+          footMesh.position.set(0, DIM.FOOT_H / 2 + 0.004, 0);
+          footMesh.castShadow = true;
+          footMesh.receiveShadow = true;
+          partsById[id].mesh.add(footMesh);
+        });
+
+        // 3. Rubber End Caps (4 pcs: 2" x 1")
+        var capObjects = [];
+        [-1, 1].forEach(function (sideX) {
+          [-1, 1].forEach(function (endZ) {
+            var capMesh = tagMesh(
+              new THREE.Mesh(new THREE.BoxGeometry(DIM.FOOT_W + 0.004, DIM.FOOT_H + 0.006, DIM.CAP_T), materialsByPart.rubber_caps),
+              'rubber_caps'
+            );
+            capMesh.castShadow = true;
+            partsById.rubber_caps.mesh.add(capMesh);
+            capObjects.push({
+              mesh: capMesh,
+              sideX: sideX,
+              endZ: endZ,
+              assembledPos: new THREE.Vector3(sideX * DIM.LEG_X, DIM.FOOT_H / 2 + 0.003, endZ * (DIM.FOOT_L / 2 + DIM.CAP_T / 2)),
+              explodedPos: new THREE.Vector3(sideX * (DIM.LEG_X + 0.16), DIM.FOOT_H / 2 + 0.003, endZ * (DIM.FOOT_L / 2 + DIM.CAP_T / 2 + 0.12))
+            });
+          });
+        });
+
+        // 4 & 5. Left & Right Outer Legs (2 ft 2 in x 2" x 2")
+        function buildOuterLeg(id, sideSign) {
+          var grp = partsById[id].mesh;
+          var pipe = tagMesh(
+            new THREE.Mesh(new THREE.BoxGeometry(DIM.OUTER_W, DIM.OUTER_H, DIM.OUTER_W), materialsByPart[id]),
+            id
+          );
+          pipe.position.y = DIM.OUTER_H / 2;
+          pipe.castShadow = true;
+          grp.add(pipe);
+
+          var holeY = DIM.OUTER_H - DIM.PIN_FROM_TOP;
+          var hole = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.006, 14), matHoleDark);
+          hole.rotation.z = Math.PI / 2;
+          hole.position.set(-sideSign * (DIM.OUTER_W / 2), holeY, 0);
+          grp.add(hole);
+
+          var ring = new THREE.Mesh(new THREE.TorusGeometry(0.0052, 0.0014, 8, 18), matHoleRing);
+          ring.rotation.y = Math.PI / 2;
+          ring.position.set(-sideSign * (DIM.OUTER_W / 2 + 0.0005), holeY, 0);
+          grp.add(ring);
+        }
+        buildOuterLeg('left_outer_leg', -1);
+        buildOuterLeg('right_outer_leg', 1);
+
+        // 6. Rear Crossbar (3 ft x 1.5" x 1.5")
+        var crossbarMesh = tagMesh(
+          new THREE.Mesh(new THREE.BoxGeometry(DIM.CROSSBAR_L, DIM.CROSSBAR_W, DIM.CROSSBAR_W), materialsByPart.rear_crossbar),
+          'rear_crossbar'
+        );
+        crossbarMesh.castShadow = true;
+        partsById.rear_crossbar.mesh.add(crossbarMesh);
+
+        // 7. Anti-Wobble Nylon Shims (8 pcs: 1/8" thick)
+        var shimSubGroups = [];
+        [-1, 1].forEach(function (sideSign) {
+          var sub = new THREE.Group();
+          var sW = 0.034;
+          var sH = 0.05;
+          var sT = 0.0032; // 1/8"
+          var offsets = [
+            [0, 0, DIM.OUTER_W / 2 - 0.002, 0],
+            [0, 0, -DIM.OUTER_W / 2 + 0.002, 0],
+            [DIM.OUTER_W / 2 - 0.002, 0, 0, Math.PI / 2],
+            [-DIM.OUTER_W / 2 + 0.002, 0, 0, Math.PI / 2]
+          ];
+          offsets.forEach(function (o) {
+            var strip = tagMesh(
+              new THREE.Mesh(new THREE.BoxGeometry(sW, sH, sT), materialsByPart.nylon_shims),
+              'nylon_shims'
+            );
+            strip.position.set(o[0], o[1], o[2]);
+            strip.rotation.y = o[3];
+            sub.add(strip);
+          });
+          partsById.nylon_shims.mesh.add(sub);
+          shimSubGroups.push({ group: sub, sideSign: sideSign });
+        });
+
+        // 8. Inner Telescoping Legs (2 pcs: 2 ft x 1.5" x 1.5" with 7 holes)
+        var innerSubGroups = [];
+        [-1, 1].forEach(function (sideSign) {
+          var sub = new THREE.Group();
+          var pipe = tagMesh(
+            new THREE.Mesh(new THREE.BoxGeometry(DIM.INNER_W, DIM.INNER_H, DIM.INNER_W), materialsByPart.inner_legs),
+            'inner_legs'
+          );
+          pipe.position.y = DIM.INNER_H / 2;
+          pipe.castShadow = true;
+          sub.add(pipe);
+
+          for (var i = 0; i < 7; i++) {
+            var hy = DIM.INNER_H - (2 + i * 2) * IN;
+            var hole = new THREE.Mesh(new THREE.CylinderGeometry(0.0048, 0.0048, 0.006, 12), matHoleDark);
+            hole.rotation.z = Math.PI / 2;
+            hole.position.set(-sideSign * (DIM.INNER_W / 2), hy, 0);
+            sub.add(hole);
+
+            var ring = new THREE.Mesh(new THREE.TorusGeometry(0.005, 0.0012, 8, 16), matHoleRing);
+            ring.rotation.y = Math.PI / 2;
+            ring.position.set(-sideSign * (DIM.INNER_W / 2 + 0.0005), hy, 0);
+            sub.add(ring);
+          }
+
+          partsById.inner_legs.mesh.add(sub);
+          innerSubGroups.push({ group: sub, sideSign: sideSign });
+        });
+
+        // 9. Top Mounting Plates (2 pcs: 1 ft 6 in x 2" x 1/4")
+        var plateSubGroups = [];
+        [-1, 1].forEach(function (sideSign) {
+          var sub = new THREE.Group();
+          var plate = tagMesh(
+            new THREE.Mesh(new THREE.BoxGeometry(DIM.TOP_PLATE_W, DIM.TOP_PLATE_T, DIM.TOP_PLATE_L), materialsByPart.top_plates),
+            'top_plates'
+          );
+          plate.castShadow = true;
+          sub.add(plate);
+
+          [-0.17, -0.07, 0.07, 0.17].forEach(function (hz) {
+            var h = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, DIM.TOP_PLATE_T + 0.002, 10), matHoleDark);
+            h.position.set(0, 0, hz);
+            sub.add(h);
+          });
+
+          partsById.top_plates.mesh.add(sub);
+          plateSubGroups.push({ group: sub, sideSign: sideSign });
+        });
+
+        // 10. Locking Pins & Cycle Brake Release (2 Tower Bolts + 1 Lever + 2 Cables)
+        var pinSubGroups = [];
+        [-1, 1].forEach(function (sideSign) {
+          var sub = new THREE.Group();
+          var barrel = tagMesh(
+            new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.045, 16), materialsByPart.pins_and_brake),
+            'pins_and_brake'
+          );
+          barrel.rotation.z = Math.PI / 2;
+          barrel.position.x = -sideSign * 0.024;
+          sub.add(barrel);
+
+          for (var i = 0; i < 4; i++) {
+            var coil = new THREE.Mesh(new THREE.TorusGeometry(0.0085, 0.0015, 8, 14), matSpring);
+            coil.rotation.y = Math.PI / 2;
+            coil.position.x = -sideSign * (0.048 + i * 0.005);
+            sub.add(coil);
+          }
+
+          var pinRod = tagMesh(
+            new THREE.Mesh(new THREE.CylinderGeometry(0.0047, 0.0047, 0.075, 14), materialsByPart.pins_and_brake),
+            'pins_and_brake'
+          );
+          pinRod.rotation.z = Math.PI / 2;
+          pinRod.position.x = -sideSign * 0.022;
+          sub.add(pinRod);
+
+          var pullRing = tagMesh(
+            new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0022, 8, 18), materialsByPart.pins_and_brake),
+            'pins_and_brake'
+          );
+          pullRing.position.x = -sideSign * 0.068;
+          sub.add(pullRing);
+
+          partsById.pins_and_brake.mesh.add(sub);
+          pinSubGroups.push({ group: sub, pinRod: pinRod, sideSign: sideSign });
+        });
+
+        var leverSubGroup = new THREE.Group();
+        var leverBody = tagMesh(
+          new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.024, 0.042), materialsByPart.pins_and_brake),
+          'pins_and_brake'
+        );
+        leverSubGroup.add(leverBody);
+
+        var leverHandlePivot = new THREE.Group();
+        leverHandlePivot.position.set(-0.028, -0.006, 0.012);
+        var leverHandle = tagMesh(
+          new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.012, 0.015), matLeverRed),
+          'pins_and_brake'
+        );
+        leverHandle.position.set(0.055, 0, 0.018);
+        leverHandle.rotation.y = -0.22;
+        leverHandlePivot.add(leverHandle);
+        leverSubGroup.add(leverHandlePivot);
+        partsById.pins_and_brake.mesh.add(leverSubGroup);
+
+        var cableLMesh = null;
+        var cableRMesh = null;
+
+        // 11. Wooden Tabletop (4 ft x 2 ft x 3/4")
+        var topBoardMesh = tagMesh(
+          new THREE.Mesh(new THREE.BoxGeometry(DIM.TOP_W, DIM.TOP_T, DIM.TOP_D), materialsByPart.wooden_tabletop),
+          'wooden_tabletop'
+        );
+        topBoardMesh.position.y = DIM.TOP_T / 2;
+        topBoardMesh.castShadow = true;
+        topBoardMesh.receiveShadow = true;
+        partsById.wooden_tabletop.mesh.add(topBoardMesh);
+
+        // Floor-Level Balance Arrows Diagram (Shown when "What are Bottom Feet?" is active)
+        var feetBalanceGroup = new THREE.Group();
+        feetBalanceGroup.visible = false;
+        scene.add(feetBalanceGroup);
+
+        var matAmberArrow = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+        [-DIM.LEG_X, DIM.LEG_X].forEach(function (lx) {
+          var barX = lx + (lx < 0 ? -0.08 : 0.08);
+          var shaft = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.003, DIM.FOOT_L), matAmberArrow);
+          shaft.position.set(barX, 0.006, 0);
+          feetBalanceGroup.add(shaft);
+
+          var coneFront = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.032, 12), matAmberArrow);
+          coneFront.rotation.x = Math.PI / 2;
+          coneFront.position.set(barX, 0.006, DIM.FOOT_L / 2);
+          feetBalanceGroup.add(coneFront);
+
+          var coneBack = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.032, 12), matAmberArrow);
+          coneBack.rotation.x = -Math.PI / 2;
+          coneBack.position.set(barX, 0.006, -DIM.FOOT_L / 2);
+          feetBalanceGroup.add(coneBack);
+        });
+
+        // Strict BufferGeometry Dashed Alignment Lines (Updated via posAttr.setXYZ)
+        var guideLinesGroup = new THREE.Group();
+        scene.add(guideLinesGroup);
+        var matDashed = new THREE.LineDashedMaterial({
+          color: 0xf59e0b,
+          dashSize: 0.02,
+          gapSize: 0.014,
+          transparent: true,
+          opacity: 0.8
+        });
+
+        var guidePairs = [];
+        for (var gIdx = 0; gIdx < 6; gIdx++) {
+          var lineGeo = new THREE.BufferGeometry();
+          var positions = new Float32Array(6);
+          positions[4] = 0.01;
+          lineGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+          var lineObj = new THREE.Line(lineGeo, matDashed);
+          guideLinesGroup.add(lineObj);
+          guidePairs.push(lineObj);
+        }
+
+        function setGuideSegment(lineObj, p1, p2) {
+          var posAttr = lineObj.geometry.attributes.position;
+          posAttr.setXYZ(0, p1.x, p1.y, p1.z);
+          posAttr.setXYZ(1, p2.x, p2.y, p2.z);
+          posAttr.needsUpdate = true;
+          lineObj.computeLineDistances();
+        }
+
+        // =====================================================================
+        // 7. FLOATING 2D HTML NAME PILLS & SVG LEADER LINES
+        // =====================================================================
+        var labelsLayer = document.getElementById('labels-layer');
+        var leaderSvg = document.getElementById('leader-svg');
+        var labelDomItems = [];
+
+        PARTS.forEach(function (part) {
+          var pill = document.createElement('button');
+          pill.className =
+            'part-pill px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-900/90 text-slate-100 border border-slate-600 shadow-lg flex items-center gap-1.5';
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>' + part.shortName + '</span>';
+          pill.addEventListener('click', function (e) {
+            e.stopPropagation();
+            selectPart(part.id, true);
+          });
+          labelsLayer.appendChild(pill);
+
+          var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('stroke', 'rgba(148, 163, 184, 0.5)');
+          line.setAttribute('stroke-width', '1.3');
+          line.setAttribute('stroke-dasharray', '3 2');
+          leaderSvg.appendChild(line);
+
+          var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dot.setAttribute('r', '3.2');
+          dot.setAttribute('fill', '#f59e0b');
+          leaderSvg.appendChild(dot);
+
+          labelDomItems.push({
+            part: part,
+            pill: pill,
+            line: line,
+            dot: dot,
+            anchor3D: new THREE.Vector3()
+          });
+        });
+
+        // =====================================================================
+        // 8. STATE & GEOMETRY TRANSFORM ENGINE (SAFE part.mesh & Vector3 ONLY)
+        // =====================================================================
+        var frameStyle = 'tframe'; // 'tframe' | 'cframe'
+        var selectedPartId = 'left_bottom_foot';
+        var showLabels = true;
+        var xrayActive = false;
+
+        var currentExplode = 0;    // 0..1
+        var targetExplode = 0;
+        var deskHeightIn = 28;     // 28" to 40"
+        var leverSqueeze = 0;      // 0..1
+        var leverTimer = 0;
+        var builtUpToStep = 8;     // 1..8
+        var feetPulseTimer = 0;
+
+        function getColZ() {
+          return frameStyle === 'tframe' ? 0 : -5 * IN;
+        }
+
+        function rebuildCables(leverWorldPos, pinLPos, pinRPos) {
+          if (cableLMesh) {
+            cableLMesh.geometry.dispose();
+            partsById.pins_and_brake.mesh.remove(cableLMesh);
+            cableLMesh = null;
+          }
+          if (cableRMesh) {
+            cableRMesh.geometry.dispose();
+            partsById.pins_and_brake.mesh.remove(cableRMesh);
+            cableRMesh = null;
+          }
+
+          if (builtUpToStep < 8) return;
+
+          var curveR = new THREE.CatmullRomCurve3([
+            leverWorldPos.clone(),
+            new THREE.Vector3(DIM.LEG_X - 0.08, leverWorldPos.y - 0.01, pinRPos.z + 0.08),
+            new THREE.Vector3(DIM.LEG_X - 0.07, (leverWorldPos.y + pinRPos.y) * 0.5, pinRPos.z + 0.03),
+            pinRPos.clone()
+          ]);
+          cableRMesh = tagMesh(new THREE.Mesh(new THREE.TubeGeometry(curveR, 20, 0.003, 8, false), matCable), 'pins_and_brake');
+          partsById.pins_and_brake.mesh.add(cableRMesh);
+
+          var curveL = new THREE.CatmullRomCurve3([
+            leverWorldPos.clone(),
+            new THREE.Vector3(0.05, leverWorldPos.y - 0.01, pinLPos.z + 0.05),
+            new THREE.Vector3(-DIM.LEG_X + 0.08, leverWorldPos.y - 0.01, pinLPos.z + 0.05),
+            new THREE.Vector3(-DIM.LEG_X + 0.07, (leverWorldPos.y + pinLPos.y) * 0.5, pinLPos.z + 0.03),
+            pinLPos.clone()
+          ]);
+          cableLMesh = tagMesh(new THREE.Mesh(new THREE.TubeGeometry(curveL, 26, 0.003, 8, false), matCable), 'pins_and_brake');
+          partsById.pins_and_brake.mesh.add(cableLMesh);
+        }
+
+        function updateDeskTransforms() {
+          var t = currentExplode;
+          var colZ = getColZ();
+          var baseFootTopY = DIM.FOOT_H + 0.004;
+
+          PARTS.forEach(function (p) {
+            p.mesh.visible = (p.step <= builtUpToStep);
+          });
+
+          // 1 & 2. Left & Right Bottom Feet
+          partsById.left_bottom_foot.mesh.position.lerpVectors(
+            partsById.left_bottom_foot.assembledPos,
+            partsById.left_bottom_foot.explodedPos,
+            t
+          );
+          partsById.right_bottom_foot.mesh.position.lerpVectors(
+            partsById.right_bottom_foot.assembledPos,
+            partsById.right_bottom_foot.explodedPos,
+            t
+          );
+
+          // 3. Rubber End Caps (4 pcs)
+          capObjects.forEach(function (c) {
+            c.mesh.position.lerpVectors(c.assembledPos, c.explodedPos, t);
+          });
+
+          // 4 & 5. Left & Right Outer Legs
+          partsById.left_outer_leg.assembledPos.set(-DIM.LEG_X, baseFootTopY, colZ);
+          partsById.left_outer_leg.explodedPos.set(-DIM.LEG_X - 0.16, baseFootTopY + 0.18, colZ);
+          partsById.left_outer_leg.mesh.position.lerpVectors(
+            partsById.left_outer_leg.assembledPos,
+            partsById.left_outer_leg.explodedPos,
+            t
+          );
+
+          partsById.right_outer_leg.assembledPos.set(DIM.LEG_X, baseFootTopY, colZ);
+          partsById.right_outer_leg.explodedPos.set(DIM.LEG_X + 0.16, baseFootTopY + 0.18, colZ);
+          partsById.right_outer_leg.mesh.position.lerpVectors(
+            partsById.right_outer_leg.assembledPos,
+            partsById.right_outer_leg.explodedPos,
+            t
+          );
+
+          var outerY = partsById.left_outer_leg.mesh.position.y;
+          var outerTopY = outerY + DIM.OUTER_H;
+
+          // 6. Rear Crossbar (8" above floor)
+          var cbZ = colZ - DIM.OUTER_W / 2 - DIM.CROSSBAR_W / 2;
+          partsById.rear_crossbar.assembledPos.set(0, baseFootTopY + DIM.CROSSBAR_Y, cbZ);
+          partsById.rear_crossbar.explodedPos.set(0, outerY + DIM.CROSSBAR_Y, cbZ - 0.26);
+          partsById.rear_crossbar.mesh.position.lerpVectors(
+            partsById.rear_crossbar.assembledPos,
+            partsById.rear_crossbar.explodedPos,
+            t
+          );
+
+          // 7. Anti-Wobble Nylon Shims (8 pcs)
+          shimSubGroups.forEach(function (item) {
+            var s = item.sideSign;
+            var aPos = new THREE.Vector3(s * DIM.LEG_X, baseFootTopY + DIM.OUTER_H - 0.025, colZ);
+            var ePos = new THREE.Vector3(s * (DIM.LEG_X + 0.16), outerTopY + 0.14, colZ);
+            item.group.position.lerpVectors(aPos, ePos, t);
+          });
+
+          // 8. Inner Telescoping Legs (2 pcs)
+          var topSurfaceY = deskHeightIn * IN;
+          var topUndersideY = topSurfaceY - DIM.TOP_T;
+          var innerAssembledY = topUndersideY - DIM.TOP_PLATE_T - DIM.INNER_H;
+
+          innerSubGroups.forEach(function (item) {
+            var s = item.sideSign;
+            var aPos = new THREE.Vector3(s * DIM.LEG_X, innerAssembledY, colZ);
+            var ePos = new THREE.Vector3(s * (DIM.LEG_X + 0.16), innerAssembledY + 0.36, colZ);
+            item.group.position.lerpVectors(aPos, ePos, t);
+          });
+          var innerCurrentY = innerSubGroups[0].group.position.y;
+
+          // 9. Top Mounting Plates (2 pcs)
+          plateSubGroups.forEach(function (item) {
+            var s = item.sideSign;
+            var aPos = new THREE.Vector3(s * DIM.LEG_X, innerAssembledY + DIM.INNER_H + DIM.TOP_PLATE_T / 2, colZ);
+            var ePos = new THREE.Vector3(s * (DIM.LEG_X + 0.16), innerCurrentY + DIM.INNER_H + DIM.TOP_PLATE_T / 2 + 0.14, colZ);
+            item.group.position.lerpVectors(aPos, ePos, t);
+          });
+          var plateCurrentY = plateSubGroups[0].group.position.y;
+
+          // 10. Locking Pins & Cycle Brake Release
+          var pinY = outerTopY - DIM.PIN_FROM_TOP;
+          var pinAnchorL = new THREE.Vector3();
+          var pinAnchorR = new THREE.Vector3();
+
+          pinSubGroups.forEach(function (item) {
+            var s = item.sideSign;
+            var aPos = new THREE.Vector3(s * DIM.LEG_X - s * (DIM.OUTER_W / 2), pinY, colZ);
+            var ePos = new THREE.Vector3(s * (DIM.LEG_X + 0.16) - s * (DIM.OUTER_W / 2 + 0.14), pinY, colZ);
+            item.group.position.lerpVectors(aPos, ePos, t);
+            item.pinRod.position.x = -s * (0.022 + leverSqueeze * 0.018);
+
+            if (s < 0) pinAnchorL.set(item.group.position.x + 0.068, pinY, colZ);
+            else pinAnchorR.set(item.group.position.x - 0.068, pinY, colZ);
+          });
+
+          // 11. Wooden Tabletop
+          partsById.wooden_tabletop.assembledPos.set(0, topUndersideY, 0);
+          partsById.wooden_tabletop.explodedPos.set(0, plateCurrentY + DIM.TOP_PLATE_T / 2 + 0.22, 0);
+          partsById.wooden_tabletop.mesh.position.lerpVectors(
+            partsById.wooden_tabletop.assembledPos,
+            partsById.wooden_tabletop.explodedPos,
+            t
+          );
+          var topCurrentY = partsById.wooden_tabletop.mesh.position.y;
+
+          // Under-desk Brake Lever & Cables
+          leverSubGroup.visible = (builtUpToStep >= 8);
+          leverSubGroup.position.set(0.36, topCurrentY - 0.016 - t * 0.06, DIM.TOP_D / 2 - 0.06);
+          leverHandlePivot.rotation.y = leverSqueeze * 0.36;
+
+          var leverWorld = new THREE.Vector3(0.36, topCurrentY - 0.016 - t * 0.06, DIM.TOP_D / 2 - 0.08);
+          rebuildCables(leverWorld, pinAnchorL, pinAnchorR);
+
+          // Dashed Alignment Guide Lines when Exploded
+          guideLinesGroup.visible = (t > 0.03 && builtUpToStep >= 2);
+          if (guideLinesGroup.visible) {
+            var lx = partsById.left_outer_leg.mesh.position.x;
+            var rx = partsById.right_outer_leg.mesh.position.x;
+            var cbCurr = partsById.rear_crossbar.mesh.position;
+            setGuideSegment(guidePairs[0], new THREE.Vector3(lx, baseFootTopY, colZ), new THREE.Vector3(lx, topCurrentY, colZ));
+            setGuideSegment(guidePairs[1], new THREE.Vector3(rx, baseFootTopY, colZ), new THREE.Vector3(rx, topCurrentY, colZ));
+            setGuideSegment(guidePairs[2], new THREE.Vector3(lx, cbCurr.y, colZ), new THREE.Vector3(lx, cbCurr.y, cbCurr.z));
+            setGuideSegment(guidePairs[3], new THREE.Vector3(rx, cbCurr.y, colZ), new THREE.Vector3(rx, cbCurr.y, cbCurr.z));
+            setGuideSegment(guidePairs[4], new THREE.Vector3(lx + DIM.OUTER_W / 2, pinY, colZ), new THREE.Vector3(pinSubGroups[0].group.position.x, pinY, colZ));
+            setGuideSegment(guidePairs[5], new THREE.Vector3(rx - DIM.OUTER_W / 2, pinY, colZ), new THREE.Vector3(pinSubGroups[1].group.position.x, pinY, colZ));
+          }
+
+          // Update 3D Anchor Points for All 11 Floating Pills
+          labelDomItems.forEach(function (item) {
+            var p = item.part;
+            if (p.id === 'rubber_caps') {
+              item.anchor3D.copy(capObjects[1].mesh.position).add(new THREE.Vector3(0, DIM.FOOT_H * 0.5, 0));
+            } else if (p.id === 'nylon_shims') {
+              item.anchor3D.copy(shimSubGroups[1].group.position).add(new THREE.Vector3(0, 0.025, 0));
+            } else if (p.id === 'inner_legs') {
+              item.anchor3D.copy(innerSubGroups[0].group.position).add(new THREE.Vector3(0, DIM.INNER_H * 0.72, 0));
+            } else if (p.id === 'top_plates') {
+              item.anchor3D.copy(plateSubGroups[1].group.position).add(new THREE.Vector3(0, 0, 0.12));
+            } else if (p.id === 'pins_and_brake') {
+              item.anchor3D.copy(pinSubGroups[1].group.position);
+            } else {
+              item.anchor3D.copy(p.mesh.position).add(p.anchorOffset);
+            }
+          });
+        }
+
+        // =====================================================================
+        // 9. PROJECT 3D LABELS TO SCREEN SPACE (HIDING WHEN z > 1)
+        // =====================================================================
+        var tempVec = new THREE.Vector3();
+
+        function updateFloatingLabels() {
+          labelsLayer.style.display = showLabels ? 'block' : 'none';
+          leaderSvg.style.display = showLabels ? 'block' : 'none';
+          if (!showLabels) return;
+
+          var w = window.innerWidth;
+          var h = window.innerHeight;
+
+          labelDomItems.forEach(function (item) {
+            if (!item.part.mesh.visible) {
+              item.pill.style.display = 'none';
+              item.line.style.display = 'none';
+              item.dot.style.display = 'none';
+              return;
+            }
+
+            tempVec.copy(item.anchor3D).project(camera);
+            if (tempVec.z > 1) {
+              item.pill.style.display = 'none';
+              item.line.style.display = 'none';
+              item.dot.style.display = 'none';
+              return;
+            }
+
+            item.pill.style.display = 'flex';
+            item.line.style.display = 'block';
+            item.dot.style.display = 'block';
+
+            var sx = (tempVec.x * 0.5 + 0.5) * w;
+            var sy = (-tempVec.y * 0.5 + 0.5) * h;
+
+            var off = item.part.labelOffset;
+            var px = Math.max(82, Math.min(w - 82, sx + off[0]));
+            var py = Math.max(24, Math.min(h - 68, sy + off[1]));
+
+            item.pill.style.left = px + 'px';
+            item.pill.style.top = py + 'px';
+
+            item.dot.setAttribute('cx', sx.toFixed(1));
+            item.dot.setAttribute('cy', sy.toFixed(1));
+            item.line.setAttribute('x1', sx.toFixed(1));
+            item.line.setAttribute('y1', sy.toFixed(1));
+            item.line.setAttribute('x2', px.toFixed(1));
+            item.line.setAttribute('y2', py.toFixed(1));
+          });
+        }
+
+        // =====================================================================
+        // 10. PART SELECTION, HIGHLIGHTING & UI SYNC
+        // =====================================================================
+        function selectPart(partId, moveCamera) {
+          selectedPartId = partId;
+          var part = partsById[partId] || PARTS[0];
+
+          document.getElementById('insp-badge').textContent = 'PART #' + part.num + ' OF 11';
+          document.getElementById('insp-name').textContent = part.name;
+          document.getElementById('insp-qty').textContent = 'Qty: ' + part.qty;
+          document.getElementById('insp-size').textContent = part.size;
+          document.getElementById('insp-mat').textContent = part.material;
+          document.getElementById('insp-desc').textContent = part.desc;
+
+          var isFeetPart = (partId === 'left_bottom_foot' || partId === 'right_bottom_foot');
+          document.getElementById('feet-balance-note').classList.toggle('hidden', !isFeetPart);
+          feetBalanceGroup.visible = isFeetPart;
+
+          Object.keys(materialsByPart).forEach(function (id) {
+            var mat = materialsByPart[id];
+            if (id === partId) {
+              mat.emissive.setHex(0xf59e0b);
+              mat.emissiveIntensity = 0.55;
+            } else {
+              mat.emissive.setHex(0x000000);
+              mat.emissiveIntensity = 0;
+            }
+          });
+
+          labelDomItems.forEach(function (item) {
+            var active = (item.part.id === partId);
+            item.pill.className = active
+              ? 'part-pill px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-400 text-slate-950 border border-amber-200 shadow-xl flex items-center gap-1.5 z-30'
+              : 'part-pill px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-900/90 text-slate-100 border border-slate-600 shadow-lg flex items-center gap-1.5';
+            item.line.setAttribute('stroke', active ? '#fbbf24' : 'rgba(148, 163, 184, 0.5)');
+            item.dot.setAttribute('fill', active ? '#fbbf24' : '#f59e0b');
+          });
+
+          var dirItems = document.querySelectorAll('.dir-item');
+          for (var j = 0; j < dirItems.length; j++) {
+            var el = dirItems[j];
+            var isAct = (el.getAttribute('data-part-id') === partId);
+            el.className = isAct
+              ? 'dir-item w-full text-left p-2.5 rounded-xl border bg-amber-500/15 border-amber-400 transition'
+              : 'dir-item w-full text-left p-2.5 rounded-xl border bg-slate-950/70 border-slate-800 hover:bg-slate-800/80 transition';
+          }
+
+          if (moveCamera) {
+            setCameraGoal(part.camSphere, part.camTarget);
+          }
+        }
+
+        function renderStepChecklist() {
+          var box = document.getElementById('step-checklist');
+          box.innerHTML = REASSEMBLE_STEPS.map(function (s) {
+            var done = (s.step <= builtUpToStep);
+            var isCurrent = (s.step === builtUpToStep);
+            var cls = isCurrent
+              ? 'bg-amber-500/25 border-amber-400 text-amber-200 font-bold'
+              : done
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:bg-slate-800';
+            return (
+              '<button data-step="' + s.step + '" data-part="' + s.partId + '" class="step-chk w-full text-left px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center justify-between transition ' + cls + '">' +
+              '<span>' + s.short + '</span>' +
+              '<span class="font-mono-tech text-[10px]">' + (done ? '✓' : '+') + '</span>' +
+              '</button>'
+            );
+          }).join('');
+
+          var btns = box.querySelectorAll('.step-chk');
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].addEventListener('click', function () {
+              builtUpToStep = Number(this.getAttribute('data-step'));
+              updateStepUI();
+              updateDeskTransforms();
+              selectPart(this.getAttribute('data-part'), true);
+            });
+          }
+
+          updateStepUI();
+        }
+
+        function updateStepUI() {
+          document.getElementById('reassemble-counter').textContent = 'Step ' + builtUpToStep + ' / 8';
+          var st = REASSEMBLE_STEPS[builtUpToStep - 1];
+          if (st) {
+            document.getElementById('step-instruction-text').textContent = st.text;
+          }
+        }
+
+        function renderPartsDirectory() {
+          var list = document.getElementById('parts-directory-list');
+          list.innerHTML = PARTS.map(function (p) {
+            return (
+              '<button data-part-id="' + p.id + '" class="dir-item w-full text-left p-2.5 rounded-xl border bg-slate-950/70 border-slate-800 hover:bg-slate-800/80 transition">' +
+              '<div class="flex items-center justify-between gap-2">' +
+              '<span class="text-xs font-bold text-white">' + p.num + '. ' + p.name + '</span>' +
+              '<span class="text-[10px] font-mono-tech font-bold text-amber-300 shrink-0">' + p.qty + '</span>' +
+              '</div>' +
+              '<div class="text-[11px] font-mono-tech text-cyan-300 mt-0.5">' + p.size + '</div>' +
+              '</button>'
+            );
+          }).join('');
+
+          var btns = list.querySelectorAll('.dir-item');
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].addEventListener('click', function () {
+              selectPart(this.getAttribute('data-part-id'), true);
+            });
+          }
+        }
+
+        function setExplodeTarget(val) {
+          targetExplode = Math.max(0, Math.min(1, val));
+          var pct = Math.round(targetExplode * 100);
+          document.getElementById('explode-slider').value = pct;
+          document.getElementById('explode-pct').textContent =
+            pct === 0 ? '0% Assembled' : pct === 100 ? '100% Disassembled' : pct + '% Exploded';
+        }
+
+        // Raycasting for clicking 3D meshes directly
+        var raycaster = new THREE.Raycaster();
+        var pointer = new THREE.Vector2();
+
+        function handleCanvasPick(clientX, clientY) {
+          var rect = renderer.domElement.getBoundingClientRect();
+          pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+          raycaster.setFromCamera(pointer, camera);
+          var visibleClickables = clickableMeshes.filter(function (m) {
+            var p1 = m.parent;
+            var p2 = p1 ? p1.parent : null;
+            return p1 && p1.visible && (!p2 || p2.visible);
+          });
+          var hits = raycaster.intersectObjects(visibleClickables, false);
+          if (hits.length > 0 && hits[0].object.userData.partId) {
+            selectPart(hits[0].object.userData.partId, false);
+          }
+        }
+
+        // =====================================================================
+        // 11. UI EVENT LISTENERS
+        // =====================================================================
+        // "What are Bottom Feet? Show Me" Button
+        document.getElementById('btn-show-feet').addEventListener('click', function () {
+          if (builtUpToStep < 1) {
+            builtUpToStep = 1;
+            renderStepChecklist();
+            updateDeskTransforms();
+          }
+          feetPulseTimer = 110;
+          selectPart('left_bottom_foot', false);
+          document.getElementById('insp-name').textContent = 'Left & Right Bottom Feet (2 ft Floor Bars)';
+          document.getElementById('insp-qty').textContent = 'Qty: 2 pcs';
+          document.getElementById('feet-balance-note').classList.remove('hidden');
+          feetBalanceGroup.visible = true;
+          setCameraGoal({ radius: 1.15, theta: 0.72, phi: 1.25 }, [0.0, 0.03, 0.0]);
+        });
+
+        // Explode Slider & Quick Buttons
+        document.getElementById('explode-slider').addEventListener('input', function (e) {
+          builtUpToStep = 8;
+          renderStepChecklist();
+          setExplodeTarget(Number(e.target.value) / 100);
+        });
+
+        function triggerDisassembleAll() {
+          builtUpToStep = 8;
+          renderStepChecklist();
+          setExplodeTarget(1);
+        }
+
+        function triggerAssembleAll() {
+          builtUpToStep = 8;
+          renderStepChecklist();
+          setExplodeTarget(0);
+        }
+
+        document.getElementById('btn-disassemble-all').addEventListener('click', triggerDisassembleAll);
+        document.getElementById('bar-disassemble').addEventListener('click', triggerDisassembleAll);
+        document.getElementById('btn-assemble-all').addEventListener('click', triggerAssembleAll);
+        document.getElementById('bar-assemble').addEventListener('click', triggerAssembleAll);
+
+        // 8-Step Reassembly Controls
+        function goToReassembleStep(stepNum) {
+          setExplodeTarget(0);
+          builtUpToStep = Math.max(1, Math.min(8, stepNum));
+          renderStepChecklist();
+          updateDeskTransforms();
+          var st = REASSEMBLE_STEPS[builtUpToStep - 1];
+          if (st) selectPart(st.partId, true);
+        }
+
+        document.getElementById('btn-start-empty').addEventListener('click', function () { goToReassembleStep(1); });
+        document.getElementById('bar-step-mode').addEventListener('click', function () { goToReassembleStep(1); });
+        document.getElementById('btn-step-prev').addEventListener('click', function () {
+          goToReassembleStep(builtUpToStep > 1 ? builtUpToStep - 1 : 1);
+        });
+        document.getElementById('btn-step-next').addEventListener('click', function () {
+          goToReassembleStep(builtUpToStep < 8 ? builtUpToStep + 1 : 1);
+        });
+
+        // Frame Style Toggle (T-Frame vs C-Frame)
+        document.getElementById('btn-tframe').addEventListener('click', function () {
+          frameStyle = 'tframe';
+          document.getElementById('btn-tframe').className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold border bg-cyan-500/20 text-cyan-300 border-cyan-400/60 transition';
+          document.getElementById('btn-cframe').className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 transition';
+          updateDeskTransforms();
+        });
+
+        document.getElementById('btn-cframe').addEventListener('click', function () {
+          frameStyle = 'cframe';
+          document.getElementById('btn-cframe').className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold border bg-cyan-500/20 text-cyan-300 border-cyan-400/60 transition';
+          document.getElementById('btn-tframe').className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 transition';
+          updateDeskTransforms();
+        });
+
+        // Height & Brake Lever Controls (Feet & Inches)
+        function setDeskHeightInches(hIn) {
+          deskHeightIn = hIn;
+          var ft = Math.floor(deskHeightIn / 12);
+          var remIn = deskHeightIn % 12;
+          document.getElementById('height-slider').value = deskHeightIn;
+          document.getElementById('height-label').textContent = ft + ' ft ' + remIn + ' in (' + deskHeightIn + '")';
+          leverSqueeze = 1;
+          leverTimer = 28;
+          updateDeskTransforms();
+        }
+
+        document.getElementById('height-slider').addEventListener('input', function (e) {
+          setDeskHeightInches(Number(e.target.value));
+        });
+
+        document.getElementById('btn-pull-lever').addEventListener('click', function () {
+          var nextH = deskHeightIn >= 40 ? 28 : deskHeightIn + 2;
+          setDeskHeightInches(nextH);
+        });
+
+        // Visual Toggles: Labels, X-Ray, Frame Finish
+        document.getElementById('toggle-labels').addEventListener('change', function (e) {
+          showLabels = e.target.checked;
+        });
+
+        document.getElementById('toggle-xray').addEventListener('change', function (e) {
+          xrayActive = e.target.checked;
+          ['left_outer_leg', 'right_outer_leg'].forEach(function (id) {
+            materialsByPart[id].transparent = xrayActive;
+            materialsByPart[id].opacity = xrayActive ? 0.24 : 1.0;
+            materialsByPart[id].depthWrite = !xrayActive;
+            materialsByPart[id].needsUpdate = true;
+          });
+        });
+
+        document.getElementById('finish-black').addEventListener('click', function () {
+          ['left_bottom_foot', 'right_bottom_foot', 'left_outer_leg', 'right_outer_leg', 'rear_crossbar', 'top_plates'].forEach(function (id) {
+            materialsByPart[id].color.setHex(0x1e293b);
+          });
+          document.getElementById('finish-black').className = 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/60 transition';
+          document.getElementById('finish-white').className = 'px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 transition';
+        });
+
+        document.getElementById('finish-white').addEventListener('click', function () {
+          ['left_bottom_foot', 'right_bottom_foot', 'left_outer_leg', 'right_outer_leg', 'rear_crossbar', 'top_plates'].forEach(function (id) {
+            materialsByPart[id].color.setHex(0xf1f5f9);
+          });
+          document.getElementById('finish-white').className = 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/60 transition';
+          document.getElementById('finish-black').className = 'px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 transition';
+        });
+
+        // Sidebar Tabs
+        document.getElementById('tab-lab').addEventListener('click', function () {
+          document.getElementById('view-lab').classList.remove('hidden');
+          document.getElementById('view-parts').classList.add('hidden');
+          document.getElementById('tab-lab').className = 'py-1.5 px-2.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition';
+          document.getElementById('tab-parts').className = 'py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition';
+        });
+
+        document.getElementById('tab-parts').addEventListener('click', function () {
+          document.getElementById('view-parts').classList.remove('hidden');
+          document.getElementById('view-lab').classList.add('hidden');
+          document.getElementById('tab-parts').className = 'py-1.5 px-2.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition';
+          document.getElementById('tab-lab').className = 'py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition';
+        });
+
+        // Reset View Camera
+        document.getElementById('bar-reset-cam').addEventListener('click', function () {
+          setCameraGoal({ radius: 1.85, theta: 0.68, phi: 1.05 }, [0, 0.44, 0]);
+        });
+
+        // Mobile Drawer Toggle
+        var rightPanel = document.getElementById('right-panel');
+        var mobBtn = document.getElementById('mobile-drawer-btn');
+        var drawerOpen = false;
+        mobBtn.addEventListener('click', function () {
+          drawerOpen = !drawerOpen;
+          rightPanel.classList.toggle('translate-x-[115%]', !drawerOpen);
+          rightPanel.classList.toggle('translate-x-0', drawerOpen);
+          mobBtn.textContent = drawerOpen ? 'Close' : 'Parts & Tools';
+        });
+
+        window.addEventListener('resize', function () {
+          var w = container.clientWidth || window.innerWidth;
+          var h = container.clientHeight || window.innerHeight;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        });
+
+        // =====================================================================
+        // 12. INITIALIZE & ANIMATION LOOP
+        // =====================================================================
+        renderStepChecklist();
+        renderPartsDirectory();
+        updateDeskTransforms();
+        selectPart('left_bottom_foot', false);
+
+        function animate() {
+          requestAnimationFrame(animate);
+
+          var dirty = false;
+
+          if (Math.abs(targetExplode - currentExplode) > 0.001) {
+            currentExplode += (targetExplode - currentExplode) * 0.1;
+            dirty = true;
+          }
+
+          if (leverTimer > 0) {
+            leverTimer--;
+            if (leverTimer === 0) {
+              leverSqueeze = 0;
+              dirty = true;
+            }
+          }
+
+          // Pulse BOTH Bottom Feet & Rubber Caps when "What are Bottom Feet?" is clicked
+          if (feetPulseTimer > 0) {
+            feetPulseTimer--;
+            var pulse = 0.45 + 0.45 * Math.sin(feetPulseTimer * 0.25);
+            materialsByPart.left_bottom_foot.emissive.setHex(0xf59e0b);
+            materialsByPart.left_bottom_foot.emissiveIntensity = pulse;
+            materialsByPart.right_bottom_foot.emissive.setHex(0xf59e0b);
+            materialsByPart.right_bottom_foot.emissiveIntensity = pulse;
+            materialsByPart.rubber_caps.emissive.setHex(0x22d3ee);
+            materialsByPart.rubber_caps.emissiveIntensity = pulse * 0.65;
+            if (feetPulseTimer === 0) {
+              materialsByPart.right_bottom_foot.emissive.setHex(0x000000);
+              materialsByPart.right_bottom_foot.emissiveIntensity = 0;
+              materialsByPart.rubber_caps.emissive.setHex(0x000000);
+              materialsByPart.rubber_caps.emissiveIntensity = 0;
+              if (selectedPartId === 'left_bottom_foot') {
+                materialsByPart.left_bottom_foot.emissiveIntensity = 0.55;
+              }
+            }
+          }
+
+          if (dirty) {
+            updateDeskTransforms();
+          }
+
+          if (orbitState.animating) {
+            orbitState.radius += (orbitState.goalRadius - orbitState.radius) * 0.09;
+            orbitState.theta += (orbitState.goalTheta - orbitState.theta) * 0.09;
+            orbitState.phi += (orbitState.goalPhi - orbitState.phi) * 0.09;
+            orbitState.target.lerp(orbitState.goalTarget, 0.09);
+            updateCameraFromOrbit();
+
+            if (
+              Math.abs(orbitState.goalRadius - orbitState.radius) < 0.005 &&
+              Math.abs(orbitState.goalTheta - orbitState.theta) < 0.005 &&
+              Math.abs(orbitState.goalPhi - orbitState.phi) < 0.005 &&
+              orbitState.target.distanceTo(orbitState.goalTarget) < 0.005
+            ) {
+              orbitState.animating = false;
+            }
+          }
+
+          renderer.render(scene, camera);
+          updateFloatingLabels();
+        }
+
+        animate();
+      } catch (err) {
+        showWebGLError('Error initializing 3D desk viewer: ' + (err && err.message ? err.message : String(err)));
+      }
+    })();
+  </script> </body> </html>

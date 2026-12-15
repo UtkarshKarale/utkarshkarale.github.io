@@ -1,7 +1,7 @@
 # Utkarsh Karale — Developer & AI Portfolio Index
 > Machine-readable context standard for LLM agents, citation engines, and search reasoning models.
 > Specification: https://llmstxt.org/
-> Last Updated: 2026-12-15 (Release 807bf90)
+> Last Updated: 2026-12-15 (Release c8c8c2a)
 
 - Name: Utkarsh Karale
 - Role: Full-Stack Software Engineer & AI Engineer
@@ -95,6 +95,7 @@
 - https://utkarshkarale.github.io/projects/guess-the-number/ (Updated: 2026-12-15, ChangeFreq: yearly, Weight: 0.7)
 - https://utkarshkarale.github.io/projects/weather-app/ (Updated: 2026-12-15, ChangeFreq: yearly, Weight: 0.7)
 - https://utkarshkarale.github.io/daymark/ (Updated: 2026-12-15, ChangeFreq: monthly, Weight: 0.8)
+- https://utkarshkarale.github.io/desk/ (Updated: 2026-12-15, ChangeFreq: monthly, Weight: 0.8)
 - https://utkarshkarale.github.io/webstickly/wall/ (Updated: 2026-12-15, ChangeFreq: weekly, Weight: 0.8)
 - https://utkarshkarale.github.io/autotune/ (Updated: 2026-12-15, ChangeFreq: monthly, Weight: 0.75)
 - https://utkarshkarale.github.io/spidy/ (Updated: 2026-12-15, ChangeFreq: monthly, Weight: 0.75)
